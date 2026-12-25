@@ -778,5 +778,103 @@
   "url": "https://api.worldbank.org/v2/country/all/indicator/SL.UEM.TOTL.ZS?format=json&per_page=20000",
   "every_days": 7,
   "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "av_wti",
+  "url": "https://www.alphavantage.co/query?function=WTI&interval=daily&apikey={KEY}",
+  "every_days": 1,
+  "terms": "free key registered for this project; provider terms accepted at signup",
+  "key": "alphavantage"
+ },
+ {
+  "id": "av_brent",
+  "url": "https://www.alphavantage.co/query?function=BRENT&interval=daily&apikey={KEY}",
+  "every_days": 1,
+  "terms": "free key registered for this project; provider terms accepted at signup",
+  "key": "alphavantage"
+ },
+ {
+  "id": "av_natural_gas",
+  "url": "https://www.alphavantage.co/query?function=NATURAL_GAS&interval=daily&apikey={KEY}",
+  "every_days": 1,
+  "terms": "free key registered for this project; provider terms accepted at signup",
+  "key": "alphavantage"
+ },
+ {
+  "id": "av_copper",
+  "url": "https://www.alphavantage.co/query?function=COPPER&interval=monthly&apikey={KEY}",
+  "every_days": 7,
+  "terms": "free key registered for this project; provider terms accepted at signup",
+  "key": "alphavantage"
+ },
+ {
+  "id": "av_wheat",
+  "url": "https://www.alphavantage.co/query?function=WHEAT&interval=monthly&apikey={KEY}",
+  "every_days": 7,
+  "terms": "free key registered for this project; provider terms accepted at signup",
+  "key": "alphavantage"
+ },
+ {
+  "id": "av_federal_funds_rate",
+  "url": "https://www.alphavantage.co/query?function=FEDERAL_FUNDS_RATE&interval=daily&apikey={KEY}",
+  "every_days": 1,
+  "terms": "free key registered for this project; provider terms accepted at signup",
+  "key": "alphavantage"
+ },
+ {
+  "id": "eia_spot_oil",
+  "url": "https://api.eia.gov/v2/petroleum/pri/spt/data/?api_key={KEY}&frequency=daily&data[0]=value&sort[0][column]=period&sort[0][direction]=desc&length=5000",
+  "every_days": 1,
+  "terms": "free key registered for this project; provider terms accepted at signup",
+  "key": "eia"
+ },
+ {
+  "id": "eia_oil_stocks",
+  "url": "https://api.eia.gov/v2/petroleum/stoc/wstk/data/?api_key={KEY}&frequency=weekly&data[0]=value&sort[0][column]=period&sort[0][direction]=desc&length=5000",
+  "every_days": 7,
+  "terms": "free key registered for this project; provider terms accepted at signup",
+  "key": "eia"
+ },
+ {
+  "id": "eia_gas_storage",
+  "url": "https://api.eia.gov/v2/natural-gas/stor/wkly/data/?api_key={KEY}&frequency=weekly&data[0]=value&sort[0][column]=period&sort[0][direction]=desc&length=5000",
+  "every_days": 7,
+  "terms": "free key registered for this project; provider terms accepted at signup",
+  "key": "eia"
+ },
+ {
+  "id": "congress_bills",
+  "url": "https://api.congress.gov/v3/bill?format=json&limit=250&sort=updateDate+desc&api_key={KEY}",
+  "every_days": 1,
+  "terms": "free key registered for this project; provider terms accepted at signup",
+  "key": "apidatagov"
+ },
+ {
+  "id": "nasa_flares",
+  "url": "https://api.nasa.gov/DONKI/FLR?startDate={D30}&api_key={KEY}",
+  "every_days": 1,
+  "terms": "free key registered for this project; provider terms accepted at signup",
+  "key": "apidatagov"
+ },
+ {
+  "id": "nasa_storms",
+  "url": "https://api.nasa.gov/DONKI/GST?startDate={D30}&api_key={KEY}",
+  "every_days": 1,
+  "terms": "free key registered for this project; provider terms accepted at signup",
+  "key": "apidatagov"
+ },
+ {
+  "id": "firms_fires",
+  "url": "https://firms.modaps.eosdis.nasa.gov/api/area/csv/{KEY}/VIIRS_SNPP_NRT/world/1",
+  "every_days": 1,
+  "terms": "free key registered for this project; provider terms accepted at signup",
+  "key": "firms"
+ },
+ {
+  "id": "census_retail",
+  "url": "https://api.census.gov/data/timeseries/eits/marts?get=cell_value,data_type_code,category_code,time_slot_id&time=from+2015&key={KEY}",
+  "every_days": 7,
+  "terms": "free key registered for this project; provider terms accepted at signup",
+  "key": "census"
  }
 ]

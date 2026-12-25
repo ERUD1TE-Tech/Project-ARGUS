@@ -389,7 +389,7 @@ class Collection(Base):
         return b"data"
 
     def run_once(self):
-        return collect.collect(self.ledger, self.fetch, self.SOURCES, pause=0)
+        return collect.collect(self.ledger, self.fetch, self.SOURCES, pause=0, keys={})
 
     def test_stores_what_works_records_what_fails_and_respects_cadence(self):
         first = self.run_once()
@@ -404,12 +404,29 @@ class Collection(Base):
             self.assertEqual(ops.backup(self.ledger, to, full=False)["records"],
                              self.ledger.verify()[0])
 
+    def test_keys_are_used_but_never_stored(self):
+        source = [{"id": "k", "url": "https://k.invalid/?key={KEY}", "every_days": 1, "key": "svc"}]
+        waiting = collect.collect(self.ledger, self.fetch, source, pause=0, keys={})
+        self.assertEqual((waiting["due"], waiting["waiting_for_keys"]), (0, ["svc"]))
+        seen = []
+
+        def echo(url, attempts):
+            seen.append(url)
+            return b"you sent SECRET123"
+
+        collect.collect(self.ledger, echo, source, pause=0, keys={"svc": "SECRET123"})
+        self.assertEqual(seen, ["https://k.invalid/?key=SECRET123"])
+        evidence = self.ledger.all("evidence")[0]
+        self.assertEqual(self.ledger.read_snapshot(evidence["evidence_id"]), b"you sent ***")
+        self.assertNotIn("SECRET123", "".join(str(row) for row in self.ledger.rows()))
+
     def test_registry_is_well_formed(self):
         sources = json.loads(collect.REGISTRY.read_text(encoding="utf-8"))
         self.assertEqual(len({s["id"] for s in sources}), len(sources))
         for source in sources:
             url = collect.expand(source["url"], NOW)
-            self.assertNotIn("{", url, source["id"])
+            self.assertNotIn("{", url.replace("{KEY}", ""), source["id"])
+            self.assertEqual("{KEY}" in url, "key" in source)
             self.assertTrue(url.startswith(("https://", "http://data.gdeltproject.org/")))
             self.assertIn(source["every_days"], (1, 7))
             self.assertTrue(source["terms"])
