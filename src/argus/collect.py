@@ -86,7 +86,8 @@ def collect(ledger, fetcher=usgs.fetch, sources: list | None = None, pause: floa
             url = expand(source["url"], now)
             key = keys.get(source.get("key"), "")
             try:
-                raw = fetcher(url.replace("{KEY}", key), attempts=2)
+                extra = {"headers": {source["header"]: key}} if "header" in source else {}
+                raw = fetcher(url.replace("{KEY}", key), attempts=2, **extra)
                 if key:  # some services echo the request back
                     raw = raw.replace(key.encode(), b"***")
                 results.append((source, url, raw, None))  # url keeps the {KEY} placeholder

@@ -877,7 +877,10 @@
   "terms": "free key registered for this project; provider terms accepted at signup",
   "key": "census"
  },
- {"id": "usgs_hist_m5_1973", "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&orderby=time-asc&minmagnitude=5&starttime=1973-01-01&endtime=1985-01-01", "every_days": 7, "terms": "US government, generally public domain"},
+ {"id": "noaa_cdo_newyork", "url": "https://www.ncei.noaa.gov/cdo-web/api/v2/data?datasetid=GHCND&stationid=GHCND:USW00094728&startdate={D30}&enddate={TODAY}&limit=1000&units=metric", "every_days": 7, "terms": "free token registered for this project; US government data", "key": "noaa", "header": "token"},
+ {"id": "noaa_cdo_london", "url": "https://www.ncei.noaa.gov/cdo-web/api/v2/data?datasetid=GHCND&stationid=GHCND:UKM00003772&startdate={D30}&enddate={TODAY}&limit=1000&units=metric", "every_days": 7, "terms": "free token registered for this project; US government data", "key": "noaa", "header": "token"},
+ {"id": "noaa_cdo_tokyo", "url": "https://www.ncei.noaa.gov/cdo-web/api/v2/data?datasetid=GHCND&stationid=GHCND:JA000047662&startdate={D30}&enddate={TODAY}&limit=1000&units=metric", "every_days": 7, "terms": "free token registered for this project; US government data", "key": "noaa", "header": "token"},
+ {"id": "usgs_hist_m5_1973","url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&orderby=time-asc&minmagnitude=5&starttime=1973-01-01&endtime=1985-01-01", "every_days": 7, "terms": "US government, generally public domain"},
  {"id": "usgs_hist_m5_1985", "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&orderby=time-asc&minmagnitude=5&starttime=1985-01-01&endtime=1995-01-01", "every_days": 7, "terms": "US government, generally public domain"},
  {"id": "usgs_hist_m5_1995", "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&orderby=time-asc&minmagnitude=5&starttime=1995-01-01&endtime=2005-01-01", "every_days": 7, "terms": "US government, generally public domain"},
  {"id": "usgs_hist_m5_2005", "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&orderby=time-asc&minmagnitude=5&starttime=2005-01-01&endtime=2010-01-01", "every_days": 7, "terms": "US government, generally public domain"},
