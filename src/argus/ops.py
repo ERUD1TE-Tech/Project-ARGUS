@@ -7,7 +7,7 @@ import sqlite3
 import uuid
 from pathlib import Path
 
-from . import forecast
+from . import flu, forecast
 from .contracts import ContractError, Forecast, iso, require
 from .ledger import Ledger, sha256
 from .resolve import resolve
@@ -16,8 +16,16 @@ AI_METHOD = "claude-judgment"
 AI_PROTOCOL = "protocol-1"  # bump when what the forecaster is shown or told changes (ADR 0003)
 
 
-def brief(ledger) -> dict:
+FAMILIES = {"quake": forecast.FAMILY, "flu": flu.FAMILY}
+
+
+def brief(ledger, about: str = "quake") -> dict:
     """What a judgmental forecaster is shown: ledger evidence only, the same the baselines used."""
+    if about == "flu":
+        try:
+            return flu.brief(ledger)
+        except ValueError as exc:
+            raise ContractError(str(exc)) from exc
     start = forecast.monday(ledger.now()) + forecast.WEEK
     question = forecast.question_for(start)
     mine = [f for f in ledger.all("forecast") if f["question_id"] == question.question_id]
@@ -43,10 +51,10 @@ def brief(ledger) -> dict:
     }
 
 
-def submit(ledger, probability: float, model: str, rationale: str) -> dict:
+def submit(ledger, probability: float, model: str, rationale: str, about: str = "quake") -> dict:
     """Record the AI's own forecast for next week, under the same gates as the baselines."""
     require(bool(model.strip()) and bool(rationale.strip()), "model and rationale are required")
-    shown = brief(ledger)
+    shown = brief(ledger, about)
     question_id = shown["question_id"]
     version = f"{model}:{AI_PROTOCOL}"
     prior = [f for f in ledger.all("forecast")
@@ -108,15 +116,18 @@ def backup(ledger, destination, full: bool = True) -> dict:
     return {"records": count, "head": head, "to": str(target)}
 
 
-def daily(ledger, destination, fetcher=forecast.usgs.fetch) -> dict:
+def daily(ledger, destination, fetcher=forecast.usgs.fetch, flu_fetcher=None) -> dict:
     """Resolve, forecast, back up, and leave one line in daily.log whatever happens."""
     result = {"at": iso(ledger.now()), "ok": False}
     try:
         with ledger.lock():
             result["resolved"] = resolve(ledger, fetcher)
             result["issued"] = forecast.issue(ledger, fetcher)
+            flu_fetcher = flu_fetcher or fetcher
+            result["flu_resolved"] = flu.resolve(ledger, flu_fetcher)
+            result["flu_issued"] = flu.issue(ledger, flu_fetcher)
             result["backup"] = backup(ledger, destination)
-        result["ok"] = (result["issued"]["status"] == "ok"
+        result["ok"] = (result["issued"]["status"] == result["flu_issued"]["status"] == "ok"
                         and not any(r["outcome"] == "pending" for r in result["resolved"]))
     except (ContractError, OSError, sqlite3.Error) as exc:
         result["error"] = f"{type(exc).__name__}: {exc}"

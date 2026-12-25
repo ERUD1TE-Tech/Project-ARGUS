@@ -198,7 +198,7 @@ class Ledger:
         return self._append("forecast", key, asdict(forecast))
 
     def add_resolution(self, question_id: str, outcome: str, *, observed: int | None,
-                       evidence_ids: list, reason: str) -> bool:
+                       evidence_ids: list, reason: str, baseline: int | None = None) -> bool:
         question = self.get(f"question:{question_id}")
         require(question is not None, "resolution for an unregistered question")
         require(outcome in OUTCOMES, f"outcome must be one of {OUTCOMES}")
@@ -216,13 +216,21 @@ class Ledger:
                             for r in self.retrievals()), "evidence was not retrieved after settling")
             require(outcome == "YES" or observed >= question["min_plausible"],
                     "count is implausibly low; missing data is not NO")
-            require((outcome == "YES") == (observed > question["threshold"]),
+            # a change question is judged against the week before, a count question its threshold
+            limit = question.get("threshold", baseline)
+            require(limit is not None, "a change outcome needs the earlier figure")
+            require("threshold" in question or baseline >= question["min_plausible"],
+                    "the earlier figure is implausibly low")
+            require("threshold" in question or observed >= question["min_plausible"],
+                    "count is implausibly low; missing data is not NO")
+            require((outcome == "YES") == (observed > limit),
                     "outcome contradicts the preregistered rule")
         # ponytail: one resolution per question; model disputes when a resolver needs them.
-        return self._append("resolution", f"resolution:{question_id}", {
-            "question_id": question_id, "outcome": outcome, "observed": observed,
-            "evidence_ids": evidence_ids, "reason": reason,
-        })
+        record = {"question_id": question_id, "outcome": outcome, "observed": observed,
+                  "evidence_ids": evidence_ids, "reason": reason}
+        if baseline is not None:
+            record["baseline"] = baseline
+        return self._append("resolution", f"resolution:{question_id}", record)
 
     def add_experiment(self, experiment_id: str, spec: dict) -> None:
         """Register what will be tried before trying it, so failures and repeats stay visible."""
