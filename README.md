@@ -61,6 +61,8 @@ python -m unittest               # offline tests
 
 `daily <backup-dir>` is the unattended job; `brief` and `submit` let an AI forecaster take part ([ADR 0003](docs/adr/0003-operation-and-ai-forecaster.md)).
 
+`collect` snapshots many public sources and `sources` shows their state ([ADR 0004](docs/adr/0004-source-collection.md)).
+
 Also `init`, `issue`, `resolve`, `backup` and `export`. Data goes to `./data` (or `--data` / `ARGUS_DATA`). Schedule `run-once` at least weekly; a week nobody ran is reported as never registered.
 
 Designed by Donovan van Vuuren.

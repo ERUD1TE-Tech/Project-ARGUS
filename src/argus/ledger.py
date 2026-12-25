@@ -237,7 +237,7 @@ class Ledger:
         return self.db.execute(
             "SELECT seq,kind,key,created_at,payload,prev_hash,hash FROM records ORDER BY seq")
 
-    def verify(self, expected_head: str | None = None) -> tuple[int, str]:
+    def verify(self, expected_head: str | None = None, snapshots: bool = True) -> tuple[int, str]:
         """Recompute the chain and every snapshot hash. Returns (record count, head hash)."""
         prev, count, seen_expected = GENESIS, 0, expected_head in (None, GENESIS)
         newest = ""
@@ -248,7 +248,7 @@ class Ledger:
                     f"record {seq} was altered")
             require(created >= newest, f"record {seq} is out of time order")
             newest = created
-            if kind == "evidence":
+            if kind == "evidence" and snapshots:
                 try:
                     self.read_snapshot(json.loads(body)["evidence_id"])
                 except OSError as exc:

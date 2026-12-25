@@ -11,7 +11,7 @@ from unittest import mock
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
-from argus import forecast, metrics, ops, replay, resolve, score, usgs
+from argus import collect, forecast, metrics, ops, replay, resolve, score, usgs
 from argus.contracts import ContractError, Forecast, iso, parse_utc, validate_probabilities
 from argus.ledger import Ledger
 
@@ -377,6 +377,42 @@ class Operations(Base):
             self.assertFalse(ops.daily(self.ledger, to, down)["ok"])
         lines = (self.ledger.dir / "daily.log").read_text().splitlines()
         self.assertEqual(len(lines), 2)
+
+
+class Collection(Base):
+    SOURCES = [{"id": "a", "url": "https://one.invalid/{TODAY}", "every_days": 1},
+               {"id": "b", "url": "https://two.invalid/x", "every_days": 7}]
+
+    def fetch(self, url, attempts):
+        if "two" in url:
+            raise usgs.SourceError("HTTP 500")
+        return b"data"
+
+    def run_once(self):
+        return collect.collect(self.ledger, self.fetch, self.SOURCES, pause=0)
+
+    def test_stores_what_works_records_what_fails_and_respects_cadence(self):
+        first = self.run_once()
+        self.assertEqual((first["stored"], list(first["failed"])), (1, ["b"]))
+        self.assertIn("2026-03-04", self.ledger.all("evidence")[0]["url"])
+        self.assertEqual(self.run_once()["due"], 1)  # only the failed one is retried
+        state = collect.status(self.ledger, self.SOURCES)
+        self.assertEqual((state["a"]["snapshots"], state["b"]["failures_since"]), (1, 2))
+        self.now = NOW + timedelta(days=1)
+        self.assertEqual(self.run_once()["due"], 2)
+        with tempfile.TemporaryDirectory() as to:
+            self.assertEqual(ops.backup(self.ledger, to, full=False)["records"],
+                             self.ledger.verify()[0])
+
+    def test_registry_is_well_formed(self):
+        sources = json.loads(collect.REGISTRY.read_text(encoding="utf-8"))
+        self.assertEqual(len({s["id"] for s in sources}), len(sources))
+        for source in sources:
+            url = collect.expand(source["url"], NOW)
+            self.assertNotIn("{", url, source["id"])
+            self.assertTrue(url.startswith(("https://", "http://data.gdeltproject.org/")))
+            self.assertIn(source["every_days"], (1, 7))
+            self.assertTrue(source["terms"])
 
 
 class Versions(Base):
