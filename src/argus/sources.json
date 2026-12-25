@@ -1,0 +1,782 @@
+[
+ {
+  "id": "aljazeera",
+  "url": "https://www.aljazeera.com/xml/rss/all.xml",
+  "every_days": 1,
+  "terms": "public news feed: store privately, never republish; terms not reviewed"
+ },
+ {
+  "id": "allafrica",
+  "url": "https://allafrica.com/tools/headlines/rdf/latest/headlines.rdf",
+  "every_days": 1,
+  "terms": "public news feed: store privately, never republish; terms not reviewed"
+ },
+ {
+  "id": "arxiv_ai",
+  "url": "https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&sortOrder=descending&max_results=200",
+  "every_days": 1,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "bbc_world",
+  "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+  "every_days": 1,
+  "terms": "public news feed: store privately, never republish; terms not reviewed"
+ },
+ {
+  "id": "binance_btc",
+  "url": "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "bls_cpi",
+  "url": "https://api.bls.gov/publicAPI/v1/timeseries/data/CUUR0000SA0",
+  "every_days": 1,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "bls_unemp",
+  "url": "https://api.bls.gov/publicAPI/v1/timeseries/data/LNS14000000",
+  "every_days": 1,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "cboe_gvz",
+  "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/GVZ_History.csv",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "cboe_ovx",
+  "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/OVX_History.csv",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "cboe_vix",
+  "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "cdc_nssp_ed",
+  "url": "https://data.cdc.gov/resource/rdmq-nq56.json?$limit=5000&$order=week_end%20DESC",
+  "every_days": 1,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "cdc_wastewater",
+  "url": "https://data.cdc.gov/resource/2ew6-ywp6.json?$limit=5000&$order=date_end%20DESC",
+  "every_days": 1,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "cftc_cot",
+  "url": "https://publicreporting.cftc.gov/resource/6dca-aqww.json?$limit=5000&$order=report_date_as_yyyy_mm_dd%20DESC",
+  "every_days": 7,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "cisa_kev",
+  "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+  "every_days": 1,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "clinicaltrials",
+  "url": "https://clinicaltrials.gov/api/v2/studies?pageSize=200&sort=LastUpdatePostDate:desc&fields=NCTId,OverallStatus,StartDate,Phase,Condition",
+  "every_days": 1,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "coingecko_btc",
+  "url": "https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=365",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "comtrade_preview",
+  "url": "https://comtradeapi.un.org/public/v1/preview/C/A/HS?reporterCode=710&period=2025&cmdCode=TOTAL",
+  "every_days": 7,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "cpc_ao",
+  "url": "https://www.cpc.ncep.noaa.gov/products/precip/CWlink/daily_ao_index/monthly.ao.index.b50.current.ascii",
+  "every_days": 7,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "cpc_nao",
+  "url": "https://www.cpc.ncep.noaa.gov/products/precip/CWlink/pna/norm.nao.monthly.b5001.current.ascii",
+  "every_days": 7,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "cpc_oni",
+  "url": "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt",
+  "every_days": 7,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "crisisgroup_rss",
+  "url": "https://www.crisisgroup.org/rss",
+  "every_days": 1,
+  "terms": "public news feed: store privately, never republish; terms not reviewed"
+ },
+ {
+  "id": "dailymaverick",
+  "url": "https://www.dailymaverick.co.za/dmrss/",
+  "every_days": 1,
+  "terms": "public news feed: store privately, never republish; terms not reviewed"
+ },
+ {
+  "id": "dbnomics_providers",
+  "url": "https://api.db.nomics.world/v22/providers",
+  "every_days": 7,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "disease_sh",
+  "url": "https://disease.sh/v3/covid-19/historical/all?lastdays=all",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "dol_claims",
+  "url": "https://oui.doleta.gov/unemploy/csv/ar539.csv",
+  "every_days": 7,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "drought_us",
+  "url": "https://usdmdataservices.unl.edu/api/USStatistics/GetDroughtSeverityStatisticsByAreaPercent?aoi=us&startdate=1/1/2000&enddate=12/31/2026&statisticsType=1",
+  "every_days": 1,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "dw_world",
+  "url": "https://rss.dw.com/rdf/rss-en-world",
+  "every_days": 1,
+  "terms": "public news feed: store privately, never republish; terms not reviewed"
+ },
+ {
+  "id": "ecb_ciss",
+  "url": "https://data-api.ecb.europa.eu/service/data/CISS/D.U2.Z0Z.4F.EC.SS_CIN.IDX?format=csvdata",
+  "every_days": 7,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "ecb_fx",
+  "url": "https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A?format=csvdata",
+  "every_days": 1,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "ecb_hicp",
+  "url": "https://data-api.ecb.europa.eu/service/data/ICP/M.U2.N.000000.4.ANR?format=csvdata",
+  "every_days": 1,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "ecb_press",
+  "url": "https://www.ecb.europa.eu/rss/press.html",
+  "every_days": 1,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "ecb_rates",
+  "url": "https://data-api.ecb.europa.eu/service/data/FM/D.U2.EUR.4F.KR.DFR.LEV?format=csvdata",
+  "every_days": 7,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "ecdc_rss",
+  "url": "https://www.ecdc.europa.eu/en/taxonomy/term/1310/feed",
+  "every_days": 1,
+  "terms": "public news feed: store privately, never republish; terms not reviewed"
+ },
+ {
+  "id": "eia_gas_csv",
+  "url": "https://www.eia.gov/dnav/pet/hist_xls/RWTCd.xls",
+  "every_days": 1,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "emsc_quakes",
+  "url": "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&limit=2000&minmag=4.5",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "epss",
+  "url": "https://epss.empiricalsecurity.com/epss_scores-current.csv.gz",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "epu_index",
+  "url": "https://www.policyuncertainty.com/media/All_Daily_Policy_Data.csv",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "eurostat_asylum",
+  "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/migr_asyappctzm?geo=EU27_2020&format=JSON&citizen=TOTAL&sex=T&age=TOTAL&applicant=FRST&unit=PER",
+  "every_days": 7,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "eurostat_gas",
+  "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nrg_cb_gasm?geo=EU27_2020&format=JSON&unit=TJ_GCV&siec=G3000&nrg_bal=IC_OBS",
+  "every_days": 7,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "eurostat_hicp",
+  "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_manr?coicop=CP00&geo=EA20&format=JSON",
+  "every_days": 7,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "eurostat_indprod",
+  "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/sts_inpr_m?geo=EA20&format=JSON&s_adj=SCA&unit=I21&nace_r2=B-D&indic_bt=PRD",
+  "every_days": 7,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "eurostat_unemp",
+  "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?geo=EA20&sex=T&age=TOTAL&unit=PC_ACT&s_adj=SA&format=JSON",
+  "every_days": 7,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "fao_ffpi",
+  "url": "https://www.fao.org/worldfoodsituation/foodpricesindex/en/",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "feargreed",
+  "url": "https://api.alternative.me/fng/?limit=0",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "fed_press",
+  "url": "https://www.federalreserve.gov/feeds/press_all.xml",
+  "every_days": 1,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "federal_register",
+  "url": "https://www.federalregister.gov/api/v1/documents.json?per_page=1000&order=newest",
+  "every_days": 1,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "fema_disasters",
+  "url": "https://www.fema.gov/api/open/v2/DisasterDeclarationsSummaries?$orderby=declarationDate%20desc&$top=10000",
+  "every_days": 7,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "flusight_repo",
+  "url": "https://raw.githubusercontent.com/cdcepi/FluSight-forecast-hub/main/target-data/target-hospital-admissions.csv",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "france24",
+  "url": "https://www.france24.com/en/rss",
+  "every_days": 1,
+  "terms": "public news feed: store privately, never republish; terms not reviewed"
+ },
+ {
+  "id": "frankfurter_fx",
+  "url": "https://api.frankfurter.dev/v1/1999-01-04..?symbols=USD,GBP,ZAR,JPY,CNY",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "gdacs_events",
+  "url": "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "gdacs_rss",
+  "url": "https://www.gdacs.org/xml/rss.xml",
+  "every_days": 1,
+  "terms": "public news feed: store privately, never republish; terms not reviewed"
+ },
+ {
+  "id": "gdelt_daily_events",
+  "url": "http://data.gdeltproject.org/events/{D2}.export.CSV.zip",
+  "every_days": 1,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "gdelt_gkg_daily_counts",
+  "url": "http://data.gdeltproject.org/gkg/{D2}.gkgcounts.csv.zip",
+  "every_days": 1,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "gdelt_last",
+  "url": "http://data.gdeltproject.org/gdeltv2/lastupdate.txt",
+  "every_days": 1,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "glofas_openmeteo",
+  "url": "https://flood-api.open-meteo.com/v1/flood?latitude=23.8&longitude=90.4&daily=river_discharge&past_days=92&forecast_days=30",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "google_trends_rss",
+  "url": "https://trends.google.com/trending/rss?geo=US",
+  "every_days": 1,
+  "terms": "public news feed: store privately, never republish; terms not reviewed"
+ },
+ {
+  "id": "gpr_index",
+  "url": "https://www.matteoiacoviello.com/gpr_files/data_gpr_daily_recent.xls",
+  "every_days": 7,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "guardian_world",
+  "url": "https://www.theguardian.com/world/rss",
+  "every_days": 1,
+  "terms": "public news feed: store privately, never republish; terms not reviewed"
+ },
+ {
+  "id": "hurdat_atl",
+  "url": "https://www.nhc.noaa.gov/data/hurdat/hurdat2-1851-2024-040425.txt",
+  "every_days": 7,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "imf_cpi",
+  "url": "https://www.imf.org/external/datamapper/api/v1/PCPIPCH",
+  "every_days": 7,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "imf_debt",
+  "url": "https://www.imf.org/external/datamapper/api/v1/GGXWDG_NGDP",
+  "every_days": 7,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "imf_unemp",
+  "url": "https://www.imf.org/external/datamapper/api/v1/LUR",
+  "every_days": 7,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "imf_weo",
+  "url": "https://www.imf.org/external/datamapper/api/v1/NGDP_RPCH",
+  "every_days": 7,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "ioda_outages",
+  "url": "https://api.ioda.inetintel.cc.gatech.edu/v2/outages/summary?from={EPOCH_7}&until={EPOCH}&entityType=country",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "japantimes",
+  "url": "https://www.japantimes.co.jp/feed/",
+  "every_days": 1,
+  "terms": "public news feed: store privately, never republish; terms not reviewed"
+ },
+ {
+  "id": "jodi_oil",
+  "url": "https://www.jodidata.org/_resources/files/downloads/oil-data/world_primary_csv.zip",
+  "every_days": 7,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "kalshi",
+  "url": "https://api.elections.kalshi.com/trade-api/v2/markets?limit=1000&status=open",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "manifold",
+  "url": "https://api.manifold.markets/v0/markets?limit=1000&sort=updated-time",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "metaculus_public",
+  "url": "https://www.metaculus.com/api/posts/?limit=20",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "nasa_eonet",
+  "url": "https://eonet.gsfc.nasa.gov/api/v3/events?status=all&days=60",
+  "every_days": 1,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "nasa_gistemp",
+  "url": "https://data.giss.nasa.gov/gistemp/tabledata_v4/GLB.Ts+dSST.csv",
+  "every_days": 7,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "nhc_storms",
+  "url": "https://www.nhc.noaa.gov/CurrentStorms.json",
+  "every_days": 1,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "noaa_co2",
+  "url": "https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_weekly_mlo.csv",
+  "every_days": 1,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "noaa_global_temp",
+  "url": "https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/global/time-series/globe/tavg/land_ocean/1/0/1950-2026/data.json",
+  "every_days": 7,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "npr_world",
+  "url": "https://feeds.npr.org/1004/rss.xml",
+  "every_days": 1,
+  "terms": "public news feed: store privately, never republish; terms not reviewed"
+ },
+ {
+  "id": "nsidc_seaice",
+  "url": "https://noaadata.apps.nsidc.org/NOAA/G02135/north/daily/data/N_seaice_extent_daily_v4.0.csv",
+  "every_days": 7,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "nws_alerts",
+  "url": "https://api.weather.gov/alerts/active",
+  "every_days": 1,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "nyfed_gscpi",
+  "url": "https://www.newyorkfed.org/medialibrary/research/interactives/gscpi/downloads/gscpi_data.xlsx",
+  "every_days": 7,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "nyfed_rates",
+  "url": "https://markets.newyorkfed.org/api/rates/all/search.json?startDate=2018-01-01",
+  "every_days": 1,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "oecd_cli",
+  "url": "https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@DF_CLI/.M.LI...AA...H?startPeriod=2000-01&format=csvfile",
+  "every_days": 1,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "ons_cpi",
+  "url": "https://www.ons.gov.uk/economy/inflationandpriceindices/timeseries/d7g7/mm23/data",
+  "every_days": 1,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "ooni_agg",
+  "url": "https://api.ooni.io/api/v1/aggregation?since={D30}&until={TODAY}&test_name=web_connectivity&axis_x=measurement_start_day",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "openalex_recent",
+  "url": "https://api.openalex.org/works?filter=from_publication_date:{D30},concepts.id:C154945302&per-page=200&select=id,title,publication_date,type",
+  "every_days": 1,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "openmeteo",
+  "url": "https://api.open-meteo.com/v1/forecast?latitude=-26.2&longitude=28.0&daily=temperature_2m_max,precipitation_sum&forecast_days=16",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "openmeteo_climate_cities",
+  "url": "https://archive-api.open-meteo.com/v1/archive?latitude=28.6,35.7,-23.5,30.0,-26.2&longitude=77.2,139.7,-46.6,31.2,28.0&start_date=2016-01-01&end_date={D7}&daily=temperature_2m_mean,precipitation_sum",
+  "every_days": 7,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "owid_co2",
+  "url": "https://raw.githubusercontent.com/owid/co2-data/master/owid-co2-data.csv",
+  "every_days": 7,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "owid_energy",
+  "url": "https://raw.githubusercontent.com/owid/energy-data/master/owid-energy-data.csv",
+  "every_days": 7,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "owid_temp",
+  "url": "https://ourworldindata.org/grapher/temperature-anomaly.csv",
+  "every_days": 7,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "philly_spf",
+  "url": "https://www.philadelphiafed.org/-/media/frbp/assets/surveys-and-data/survey-of-professional-forecasters/historical-data/meanlevel.xlsx",
+  "every_days": 7,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "polymarket",
+  "url": "https://gamma-api.polymarket.com/markets?limit=500&closed=false&order=volume24hr&ascending=false",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "portwatch_chokepoints",
+  "url": "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query?where=1%3D1&outFields=*&orderByFields=date+DESC&resultRecordCount=1000&f=json",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "portwatch_ports",
+  "url": "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/PortWatch_disruptions_database/FeatureServer/0/query?where=1%3D1&outFields=*&f=json",
+  "every_days": 7,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "psl_amo",
+  "url": "https://psl.noaa.gov/data/correlation/amon.us.data",
+  "every_days": 7,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "psl_pdo",
+  "url": "https://psl.noaa.gov/data/correlation/pdo.data",
+  "every_days": 7,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "psl_soi",
+  "url": "https://psl.noaa.gov/data/correlation/soi.data",
+  "every_days": 7,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "reliefweb_rss",
+  "url": "https://reliefweb.int/disasters/rss.xml",
+  "every_days": 1,
+  "terms": "public news feed: store privately, never republish; terms not reviewed"
+ },
+ {
+  "id": "sarb_cpd",
+  "url": "https://custom.resbank.co.za/SarbWebApi/WebIndicators/CurrentMarketRates",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "sarb_rates",
+  "url": "https://custom.resbank.co.za/SarbWebApi/WebIndicators/HomePageRates",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "scmp",
+  "url": "https://www.scmp.com/rss/91/feed",
+  "every_days": 1,
+  "terms": "public news feed: store privately, never republish; terms not reviewed"
+ },
+ {
+  "id": "smarkets",
+  "url": "https://api.smarkets.com/v3/events/?state=upcoming&type_domain=politics&limit=100",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "smithsonian_volcano",
+  "url": "https://volcano.si.edu/news/WeeklyVolcanoRSS.xml",
+  "every_days": 1,
+  "terms": "public news feed: store privately, never republish; terms not reviewed"
+ },
+ {
+  "id": "spacedevs",
+  "url": "https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=50",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "spc_today",
+  "url": "https://www.spc.noaa.gov/climo/reports/today_filtered.csv",
+  "every_days": 1,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "swpc_flares",
+  "url": "https://services.swpc.noaa.gov/json/goes/primary/xray-flares-7-day.json",
+  "every_days": 1,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "swpc_kp",
+  "url": "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json",
+  "every_days": 1,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "swpc_solar_cycle",
+  "url": "https://services.swpc.noaa.gov/json/solar-cycle/observed-solar-cycle-indices.json",
+  "every_days": 7,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "thehindu",
+  "url": "https://www.thehindu.com/news/international/feeder/default.rss",
+  "every_days": 1,
+  "terms": "public news feed: store privately, never republish; terms not reviewed"
+ },
+ {
+  "id": "treasury_debt",
+  "url": "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny?sort=-record_date&page[size]=10000",
+  "every_days": 1,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "treasury_yields",
+  "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{YEAR}/all?type=daily_treasury_yield_curve&field_tdr_date_value={YEAR}&page&_format=csv",
+  "every_days": 1,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "ucdp_candidate",
+  "url": "https://ucdp.uu.se/downloads/candidateged/GEDEvent_v26_0_9.csv",
+  "every_days": 7,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "uk_bills",
+  "url": "https://bills-api.parliament.uk/api/v1/Bills?SortOrder=DateUpdatedDescending&take=100",
+  "every_days": 1,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "uk_carbon",
+  "url": "https://api.carbonintensity.org.uk/generation",
+  "every_days": 1,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "un_news",
+  "url": "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
+  "every_days": 1,
+  "terms": "public news feed: store privately, never republish; terms not reviewed"
+ },
+ {
+  "id": "unhcr",
+  "url": "https://api.unhcr.org/population/v1/population/?limit=1000&yearFrom=2010",
+  "every_days": 1,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "usgs_quakes_month",
+  "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_month.geojson",
+  "every_days": 1,
+  "terms": "US government, generally public domain"
+ },
+ {
+  "id": "who_don",
+  "url": "https://www.who.int/api/news/diseaseoutbreaknews?$top=100&$orderby=PublicationDate%20desc",
+  "every_days": 1,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "who_gho",
+  "url": "https://ghoapi.azureedge.net/api/WHOSIS_000001",
+  "every_days": 7,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "who_gho_malaria",
+  "url": "https://ghoapi.azureedge.net/api/MALARIA_EST_DEATHS",
+  "every_days": 7,
+  "terms": "public endpoint; terms not reviewed; private research use only"
+ },
+ {
+  "id": "who_news",
+  "url": "https://www.who.int/rss-feeds/news-english.xml",
+  "every_days": 1,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "wiki_current_events",
+  "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Portal:Current_events&prop=wikitext&format=json",
+  "every_days": 1,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "wiki_elections",
+  "url": "https://en.wikipedia.org/w/api.php?action=parse&page=List_of_elections_in_{NEXT_YEAR}&prop=wikitext&format=json",
+  "every_days": 1,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "wiki_events_month",
+  "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Portal:Current_events/{MONTH}_{YEAR}&prop=wikitext&format=json",
+  "every_days": 1,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "wiki_top",
+  "url": "https://wikimedia.org/api/rest_v1/metrics/pageviews/top/en.wikipedia/all-access/{D2_SLASH}",
+  "every_days": 1,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "worldbank_commodities",
+  "url": "https://thedocs.worldbank.org/en/doc/18675f1d1639c7a34d463f59263ba0a2-0050012025/related/CMO-Historical-Data-Monthly.xlsx",
+  "every_days": 7,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "worldbank_cpi",
+  "url": "https://api.worldbank.org/v2/country/all/indicator/FP.CPI.TOTL.ZG?format=json&per_page=20000",
+  "every_days": 7,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "worldbank_debt",
+  "url": "https://api.worldbank.org/v2/country/all/indicator/GC.DOD.TOTL.GD.ZS?format=json&per_page=20000",
+  "every_days": 7,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "worldbank_gdp",
+  "url": "https://api.worldbank.org/v2/country/all/indicator/NY.GDP.MKTP.KD.ZG?format=json&per_page=20000",
+  "every_days": 7,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "worldbank_pop",
+  "url": "https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=20000",
+  "every_days": 7,
+  "terms": "publisher offers open reuse with attribution"
+ },
+ {
+  "id": "worldbank_unemp",
+  "url": "https://api.worldbank.org/v2/country/all/indicator/SL.UEM.TOTL.ZS?format=json&per_page=20000",
+  "every_days": 7,
+  "terms": "publisher offers open reuse with attribution"
+ }
+]

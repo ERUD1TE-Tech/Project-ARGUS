@@ -7,6 +7,7 @@ import sys
 from datetime import timedelta
 from pathlib import Path
 
+from .collect import REGISTRY, collect, status
 from .contracts import ContractError, parse_utc
 from .forecast import issue
 from .ledger import Ledger
@@ -33,10 +34,11 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="argus")
     parser.add_argument("--data", default=os.environ.get("ARGUS_DATA", "data"))
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("init", "issue", "resolve", "run-once", "replay", "score", "health", "export", "brief"):
+    for name in ("init", "issue", "resolve", "run-once", "replay", "score", "health", "export", "brief", "sources"):
         sub.add_parser(name)
     for name in ("backup", "daily"):
         sub.add_parser(name).add_argument("to", help="backup directory")
+    sub.add_parser("collect", help="snapshot every due source").add_argument("--backup")
     ai = sub.add_parser("submit", help="record an AI forecast for next week")
     ai.add_argument("probability", type=float)
     ai.add_argument("--model", required=True)
@@ -44,7 +46,7 @@ def main(argv=None) -> int:
     sub.add_parser("verify-ledger").add_argument("--expect", help="earlier head hash")
     args = parser.parse_args(argv)
 
-    if args.command not in ("init", "issue", "run-once", "replay", "daily") and not (
+    if args.command not in ("init", "issue", "run-once", "replay", "daily", "collect") and not (
             Path(args.data) / "ledger.db").is_file():
         print(f"error: no ledger in {args.data}", file=sys.stderr)
         return 2
@@ -70,6 +72,14 @@ def main(argv=None) -> int:
             with ledger.lock():
                 result = replay(ledger)
             code = 0 if result["status"] == "ok" else 1
+        elif args.command == "collect":
+            with ledger.lock():
+                result = collect(ledger)
+                if args.backup:
+                    result["backup"] = backup(ledger, args.backup, full=False)
+            code = int(result["stored"] == 0 and result["due"] > 0)
+        elif args.command == "sources":
+            result = status(ledger, json.loads(REGISTRY.read_text(encoding="utf-8")))
         elif args.command == "brief":
             result = brief(ledger)
         elif args.command == "submit":

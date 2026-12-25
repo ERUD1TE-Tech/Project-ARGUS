@@ -1,5 +1,6 @@
 """Running ARGUS: backups, the daily job, and the door for an AI forecaster."""
 
+import gzip
 import json
 import shutil
 import sqlite3
@@ -8,7 +9,7 @@ from pathlib import Path
 
 from . import forecast
 from .contracts import ContractError, Forecast, iso, require
-from .ledger import Ledger
+from .ledger import Ledger, sha256
 from .resolve import resolve
 
 AI_METHOD = "claude-judgment"
@@ -77,16 +78,21 @@ def submit(ledger, probability: float, model: str, rationale: str) -> dict:
             "revision": bool(prior)}
 
 
-def backup(ledger, destination) -> dict:
-    """Copy ledger and snapshots. Refuses if the ledger lost what an earlier backup saw."""
+def backup(ledger, destination, full: bool = True) -> dict:
+    """Copy ledger and snapshots. Refuses if the ledger lost what an earlier backup saw.
+
+    With full=False only newly copied snapshots are re-hashed, for large stores.
+    """
     target = Path(destination)
     (target / "snapshots").mkdir(parents=True, exist_ok=True)
     head_file = target / "head.txt"
     previous = head_file.read_text().strip() if head_file.is_file() else None
-    count, head = ledger.verify(previous)  # the old head is our external checkpoint
+    count, head = ledger.verify(previous, snapshots=full)  # old head = external checkpoint
     for path in ledger.snapshots.glob("*.gz"):
         if not (target / "snapshots" / path.name).is_file():
             shutil.copy2(path, target / "snapshots" / path.name)
+            copied = gzip.decompress((target / "snapshots" / path.name).read_bytes())
+            require(sha256(copied) == path.name[:-3], f"snapshot {path.name} did not copy intact")
     copy = sqlite3.connect(target / "ledger.db")
     try:
         ledger.db.backup(copy)
@@ -94,7 +100,8 @@ def backup(ledger, destination) -> dict:
         copy.close()
     restored = Ledger(target)  # a backup that cannot be verified is not a backup
     try:
-        require(restored.verify(head) == (count, head), "backup does not match the ledger")
+        require(restored.verify(head, snapshots=full) == (count, head),
+                "backup does not match the ledger")
     finally:
         restored.close()
     head_file.write_text(head)

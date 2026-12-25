@@ -29,7 +29,7 @@ def build_url(start: datetime, end: datetime, min_magnitude: float) -> str:
 
 
 def fetch(url: str, *, opener=urllib.request.urlopen, sleep=time.sleep, attempts=3) -> bytes:
-    request = urllib.request.Request(url, headers={"User-Agent": "argus-research/0.1"})
+    request = urllib.request.Request(url, headers={"User-Agent": "argus-research/0.1", "Accept": "*/*"})
     for attempt in range(attempts):
         delay = 2 ** (attempt + 1)
         try:
