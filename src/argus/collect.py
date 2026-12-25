@@ -7,6 +7,7 @@ Retrieved content is data and is never executed or followed.
 
 import hashlib
 import json
+import os
 import time
 import urllib.parse
 import uuid
@@ -18,6 +19,16 @@ from . import usgs
 from .contracts import iso, parse_utc
 
 REGISTRY = Path(__file__).with_name("sources.json")
+KEY_FILE = Path(os.environ.get("ARGUS_KEYS") or
+                Path(os.environ.get("LOCALAPPDATA", Path.home())) / "argus" / "keys.json")
+
+
+def load_keys() -> dict:
+    """Free API keys live outside the repository and the ledger. No file, no keyed sources."""
+    try:
+        return json.loads(KEY_FILE.read_text(encoding="utf-8-sig"))
+    except FileNotFoundError:
+        return {}
 
 
 def expand(url: str, now) -> str:
@@ -52,11 +63,15 @@ def status(ledger, sources: list) -> dict:
     return state
 
 
-def collect(ledger, fetcher=usgs.fetch, sources: list | None = None, pause: float = 1.0) -> dict:
+def collect(ledger, fetcher=usgs.fetch, sources: list | None = None, pause: float = 1.0,
+            keys: dict | None = None) -> dict:
     """Fetch every due source. One publisher is asked one thing at a time."""
     sources = json.loads(REGISTRY.read_text(encoding="utf-8")) if sources is None else sources
+    keys = load_keys() if keys is None else keys
+    waiting = sorted({s["key"] for s in sources if s.get("key") and not keys.get(s["key"])})
+    usable = [s for s in sources if not s.get("key") or keys.get(s["key"])]
     state, now = status(ledger, sources), ledger.now()
-    due = [s for s in sources
+    due = [s for s in usable
            if not state[s["id"]]["last_ok"]
            or now - parse_utc(state[s["id"]]["last_ok"]) >= timedelta(days=s["every_days"], hours=-2)]
     hosts = {}
@@ -69,10 +84,15 @@ def collect(ledger, fetcher=usgs.fetch, sources: list | None = None, pause: floa
             if i:
                 time.sleep(pause)
             url = expand(source["url"], now)
+            key = keys.get(source.get("key"), "")
             try:
-                results.append((source, url, fetcher(url, attempts=2), None))
+                raw = fetcher(url.replace("{KEY}", key), attempts=2)
+                if key:  # some services echo the request back
+                    raw = raw.replace(key.encode(), b"***")
+                results.append((source, url, raw, None))  # url keeps the {KEY} placeholder
             except (usgs.SourceError, ValueError) as exc:
-                results.append((source, url, None, str(exc)))
+                error = str(exc).replace(key, "***") if key else str(exc)
+                results.append((source, url, None, error))
         return results
 
     stored, failed = 0, {}
@@ -91,4 +111,5 @@ def collect(ledger, fetcher=usgs.fetch, sources: list | None = None, pause: floa
                     failed[source["id"]] = error or "empty response"
                     run.update(status="failed", reason=failed[source["id"]])
                 ledger.add_run(uuid.uuid4().hex, **run)
-    return {"registered": len(sources), "due": len(due), "stored": stored, "failed": failed}
+    return {"registered": len(sources), "due": len(due), "stored": stored, "failed": failed,
+            "waiting_for_keys": waiting}

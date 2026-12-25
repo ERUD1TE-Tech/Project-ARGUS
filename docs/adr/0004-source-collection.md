@@ -8,7 +8,9 @@ Publishers mostly serve only the current version, so these timestamps are the on
 what was available when.
 
 ## Rules
-- No keys, no personal data. Left out on purpose: sanctions lists naming individuals, live
+- Free keys are read from `%LOCALAPPDATA%/argus/keys.json` (or `ARGUS_KEYS`), never stored:
+  URLs keep a placeholder and echoed keys are blanked. Without a key a source just waits.
+- No personal data. Left out on purpose: sanctions lists naming individuals, live
   aircraft positions, user-profile feeds, sites that refuse automated clients (never worked
   around), and FRED, whose terms restrict storage and AI use.
 - One request at a time per publisher; daily, or weekly for large slow files.
