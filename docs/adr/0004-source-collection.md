@@ -2,7 +2,7 @@
 
 Date: 2026-12-25. Status: accepted (the owner asked for as many sources as possible).
 
-`argus collect` snapshots every due source in `src/argus/sources.json` (130 now) into its
+`argus collect` snapshots every due source in `src/argus/sources.json` (195 now) into its
 own ledger, separate from the forecast ledger so a source can never disturb a forecast.
 Publishers mostly serve only the current version, so these timestamps are the only record of
 what was available when.
