@@ -27,9 +27,9 @@ def _operations(ledger) -> dict:
     }
 
 
-def score(ledger) -> dict:
+def score(ledger, family: str = FAMILY) -> dict:
     everything = ledger.all("question")
-    questions = [q for q in everything if q["question_id"].startswith(FAMILY + ":")]
+    questions = [q for q in everything if q["question_id"].startswith(family + ":")]
     current = {q["question_id"] for q in questions}
     resolutions = {r["question_id"]: r["outcome"] for r in ledger.all("resolution")
                    if r["question_id"] in current}
@@ -50,15 +50,15 @@ def score(ledger) -> dict:
     starts = sorted(parse_utc(q["horizon_start"]) for q in questions)
     missed = 0
     if starts:  # every week from the first one through the week now under way was eligible
-        now = ledger.now()
-        current = (now - timedelta(days=now.weekday())).replace(hour=0, minute=0, second=0)
-        eligible = max(0, (current - starts[0]) // timedelta(days=7) + 1)
+        week = timedelta(days=7)
+        current = starts[0] + (ledger.now() - starts[0]) // week * week  # family's own weekday
+        eligible = max(0, (current - starts[0]) // week + 1)
         missed = eligible - sum(s <= current for s in starts)
 
     initial = summarise(first, outcomes)
     return {
         "cohort": "prospective",
-        "family": FAMILY,
+        "family": family,
         "questions_in_other_families": len(everything) - len(questions),
         "questions": len(questions),
         "weeks_never_registered": missed,

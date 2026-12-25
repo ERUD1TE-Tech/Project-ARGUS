@@ -14,7 +14,7 @@ def resolve(ledger, fetcher=usgs.fetch) -> list[dict]:
     for question in ledger.all("question"):
         question_id = question["question_id"]
         start, end = parse_utc(question["horizon_start"]), parse_utc(question["horizon_end"])
-        if ledger.get(f"resolution:{question_id}"):
+        if question["event_type"] != "earthquake_count" or ledger.get(f"resolution:{question_id}"):
             continue
         if ledger.now() < end + timedelta(hours=question["settle_hours"]):
             continue

@@ -79,6 +79,37 @@ class Question:
 
 
 @dataclass(frozen=True)
+class ChangeQuestion:
+    """Binary question: is a weekly figure higher than the week before it?"""
+
+    question_id: str
+    event_type: str
+    geography: str
+    target_definition: str
+    min_plausible: int
+    horizon_start: str
+    horizon_end: str
+    settle_hours: int
+    expiry: str
+    resolution_rule: str
+    resolution_source: str
+    outcome_type: str = "binary"
+    schema_version: int = SCHEMA_VERSION
+
+    def validate(self) -> None:
+        for name in ("question_id", "event_type", "geography", "target_definition",
+                     "resolution_rule", "resolution_source"):
+            require(bool(str(getattr(self, name)).strip()), f"ambiguous contract: empty {name}")
+        require(self.outcome_type == "binary", "only binary outcomes are implemented")
+        require(type(self.min_plausible) is int and self.min_plausible >= 1, "min_plausible must be >= 1")
+        start, end = parse_utc(self.horizon_start), parse_utc(self.horizon_end)
+        require(start < end, "horizon_start must precede horizon_end")
+        require(self.settle_hours >= 0, "settle_hours must be >= 0")
+        require(parse_utc(self.expiry) > end + timedelta(hours=self.settle_hours),
+                "expiry must follow horizon_end plus the settle delay")
+
+
+@dataclass(frozen=True)
 class Forecast:
     """One immutable issued forecast. A revision is a new record naming `supersedes`."""
 

@@ -930,5 +930,6 @@
  {"id": "github_status", "url": "https://www.githubstatus.com/api/v2/incidents.json", "every_days": 1, "terms": "public endpoint; terms not reviewed"},
  {"id": "launches_past", "url": "https://ll.thespacedevs.com/2.2.0/launch/previous/?limit=100&mode=list", "every_days": 1, "terms": "public endpoint; terms not reviewed"},
  {"id": "delphi_fluview", "url": "https://api.delphi.cmu.edu/epidata/fluview/?regions=nat&epiweeks={YEAR}01-{YEAR}53", "every_days": 7, "terms": "public research API; terms not reviewed"},
- {"id": "delphi_covid_hosp", "url": "https://api.delphi.cmu.edu/epidata/covidcast/?data_source=nhsn&signal=confirmed_admissions_covid_ew&geo_type=nation&geo_value=us&time_type=week&time_values=*", "every_days": 7, "terms": "public research API; terms not reviewed"}
+ {"id": "delphi_covid_hosp", "url": "https://api.delphi.cmu.edu/epidata/covidcast/?data_source=nhsn&signal=confirmed_admissions_covid_ew&geo_type=nation&geo_value=us&time_type=week&time_values=*", "every_days": 7, "terms": "public research API; terms not reviewed"},
+ {"id": "cdc_hosp_resp", "url": "https://data.cdc.gov/resource/ua7e-t2fy.json?jurisdiction=USA&$select=weekendingdate,totalconfflunewadm,totalconfc19newadm,totalconfrsvnewadm&$order=weekendingdate&$limit=2000", "every_days": 1, "terms": "US government, generally public domain"}
 ]

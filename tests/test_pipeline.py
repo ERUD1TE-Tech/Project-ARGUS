@@ -9,9 +9,9 @@ import unittest
 import urllib.parse
 from unittest import mock
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import date, UTC, datetime, timedelta
 
-from argus import collect, forecast, metrics, ops, replay, resolve, score, usgs
+from argus import collect, forecast, metrics, ops, replay, resolve, score, usgs, flu, watch
 from argus.contracts import ContractError, Forecast, iso, parse_utc, validate_probabilities
 from argus.ledger import Ledger
 
@@ -370,7 +370,8 @@ class Operations(Base):
 
     def test_daily_leaves_a_log_line_even_on_failure(self):
         with tempfile.TemporaryDirectory() as to:
-            self.assertTrue(ops.daily(self.ledger, to, catalogue)["ok"])
+            weekly = lambda url: cdc([1000 + 100 * (i % 7) for i in range(180)])
+            self.assertTrue(ops.daily(self.ledger, to, catalogue, weekly)["ok"])
             self.now = NOW + timedelta(days=1)
             (self.ledger.dir / "snapshots").joinpath(
                 next(self.ledger.snapshots.glob("*.gz")).name).write_bytes(b"junk")
@@ -443,6 +444,55 @@ class Collection(Base):
             self.assertTrue(url.startswith(("https://", "http://data.gdeltproject.org/")))
             self.assertIn(source["every_days"], (1, 7))
             self.assertTrue(source["terms"])
+
+
+def cdc(values, coverage=90.0, last=date(2026, 2, 28)):
+    """A CDC table of weekly values ending on `last` (a Saturday)."""
+    weeks = [last - timedelta(weeks=len(values) - 1 - i) for i in range(len(values))]
+    return json.dumps([{"weekendingdate": f"{w}T00:00:00.000", "totalconfflunewadm": str(v),
+                        "totalconfflunewadmperchosprep": str(coverage)}
+                       for w, v in zip(weeks, values)]).encode()
+
+
+class Flu(Base):
+    HISTORY = [1000 + 100 * (i % 7) for i in range(180)]
+
+    def issue(self):
+        return flu.issue(self.ledger, lambda url: cdc(self.HISTORY))
+
+    def test_question_opens_next_sunday_and_both_families_stay_apart(self):
+        out = self.issue()
+        self.assertEqual((out["status"], out["question_id"].split(":")[1]), ("ok", "2026-03-08"))
+        self.assertEqual(set(out["issued"]), {"base-rate", "persistence"})
+        self.assertEqual(flu.brief(self.ledger)["latest_week"], "2026-02-28")
+        self.assertEqual(score.score(self.ledger, flu.FAMILY)["questions"], 1)
+        self.assertEqual(score.score(self.ledger)["questions"], 0)
+        self.assertEqual(resolve.resolve(self.ledger, None), [])
+
+    def test_resolves_rise_from_the_week_before(self):
+        self.issue()
+        self.now = NOW + timedelta(weeks=5)
+        after = self.HISTORY + [2000, 2500]  # weeks ending 03-07 and 03-14
+        out = flu.resolve(self.ledger, lambda url: cdc(after, last=date(2026, 3, 14)))
+        self.assertEqual((out[0]["outcome"], out[0]["observed"], out[0]["week_before"]),
+                         ("YES", 2500, 2000))
+        self.assertEqual(score.score(self.ledger, flu.FAMILY)["resolved_yes_no"], 1)
+
+    def test_thin_reporting_is_never_no(self):
+        self.issue()
+        self.now = NOW + timedelta(weeks=5)
+        thin = lambda url: cdc(self.HISTORY + [2000, 300], coverage=30, last=date(2026, 3, 14))
+        self.assertEqual(flu.resolve(self.ledger, thin)[0]["outcome"], "waiting")
+        self.now = NOW + timedelta(weeks=12)
+        self.assertEqual(flu.resolve(self.ledger, thin)[0]["outcome"], "INDETERMINATE")
+
+    def test_stale_table_abstains(self):
+        out = flu.issue(self.ledger, lambda url: cdc(self.HISTORY, last=date(2025, 12, 6)))
+        self.assertEqual(out["status"], "abstained")
+
+    def test_watch_never_calls_missing_data_quiet(self):
+        report = watch.watch(self.ledger)
+        self.assertEqual((report["status"], len(report["not_checked"])), ("incomplete", 3))
 
 
 class Versions(Base):
