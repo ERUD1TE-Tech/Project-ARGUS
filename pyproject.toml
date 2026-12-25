@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "argus"
+version = "0.1.0"
+description = "Auditable, time-bounded probabilistic forecasting (research; no skill claimed)"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+argus = "argus.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

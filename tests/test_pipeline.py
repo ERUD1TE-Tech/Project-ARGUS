@@ -1,0 +1,286 @@
+"""Offline: a deterministic synthetic catalogue and a controllable clock. No network."""
+
+import http.client
+import json
+import math
+import sqlite3
+import tempfile
+import unittest
+import urllib.parse
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+
+from argus import forecast, resolve, score, usgs
+from argus.contracts import ContractError, Forecast, iso, parse_utc, validate_probabilities
+from argus.ledger import Ledger
+
+NOW = datetime(2026, 3, 4, 12, tzinfo=UTC)  # a Wednesday
+TARGET = datetime(2026, 3, 9, tzinfo=UTC)
+
+
+def catalogue(url, per_week=lambda week: 20 + (week % 5) * 7):
+    """GeoJSON for the queried window: per_week(n) events in the n-th week since 1970-01-05."""
+    query = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
+    start, end = parse_utc(query["starttime"]), parse_utc(query["endtime"])
+    features, moment = [], forecast.monday(start)
+    while moment < end:
+        week = (moment - datetime(1970, 1, 5, tzinfo=UTC)).days // 7
+        for i in range(per_week(week)):
+            when = moment + timedelta(hours=i)
+            features.append({"id": f"{week}-{i}", "properties": {
+                "type": "earthquake", "status": "reviewed", "mag": 5.5,
+                "updated": int(when.timestamp() * 1000),
+                "time": int(when.timestamp() * 1000)}})
+        moment += forecast.WEEK
+    return json.dumps({"metadata": {"count": len(features)}, "features": features}).encode()
+
+
+def down(url):
+    raise usgs.SourceError("source unavailable")
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.path, self.now = temp.name, NOW
+        self.ledger = self.open()
+
+    def open(self):
+        ledger = Ledger(self.path, clock=lambda: self.now)
+        self.addCleanup(ledger.close)
+        return ledger
+
+    def issued(self):
+        forecast.issue(self.ledger, catalogue)
+        return self.ledger.all("forecast")[0]
+
+
+class Contracts(Base):
+    def test_invalid_probabilities_and_categories(self):
+        for bad in ({"YES": 1.2, "NO": -0.2}, {"YES": math.nan, "NO": 0.5},
+                    {"YES": True, "NO": False}, {"YES": 0.6, "NO": 0.6},
+                    {"YES": 0.5}, {"YES": 0.5, "NO": 0.4, "MAYBE": 0.1}):
+            with self.subTest(bad=bad), self.assertRaises(ContractError):
+                validate_probabilities(bad, ("YES", "NO"))
+
+    def test_ambiguous_contract_rejected(self):
+        good = forecast.question_for(TARGET)
+        for change in ({"resolution_rule": "  "}, {"horizon_end": good.horizon_start},
+                       {"expiry": good.horizon_end}, {"threshold": 1.5}):
+            with self.subTest(change=change), self.assertRaises(ContractError):
+                self.ledger.add_question(replace(good, **change))
+
+    def test_no_future_evidence(self):
+        record = self.issued()
+        self.now = NOW + timedelta(hours=1)
+        late = self.ledger.add_snapshot(b"later", source_id="s", url="u",
+                                        dependency_group="s", content="later")
+        data = {**record, "forecast_id": "x", "evidence_ids": [late]}
+        with self.assertRaisesRegex(ContractError, "after the information cutoff"):
+            self.ledger.add_forecast(Forecast(**data))
+
+    def test_evidence_records_event_and_revision_time(self):
+        record = self.issued()
+        evidence = self.ledger.get(f"evidence:{record['evidence_ids'][0]}")
+        self.assertLess(evidence["event_time_max"], record["information_cutoff"])
+        newer = self.ledger.add_snapshot(b"n", source_id="s", url="u", dependency_group="s",
+                                         content="n", event_time_max=iso(NOW + timedelta(days=1)))
+        with self.assertRaisesRegex(ContractError, "event after the information cutoff"):
+            self.ledger.add_forecast(Forecast(**{**record, "forecast_id": "y",
+                                                 "evidence_ids": [newer]}))
+
+    def test_no_late_or_backdated_forecast(self):
+        record = self.issued()
+        self.now = TARGET + timedelta(minutes=1)
+        with self.assertRaisesRegex(ContractError, "already started"):
+            self.ledger.add_forecast(Forecast(**{**record, "forecast_id": "late",
+                                                 "issue_time": iso(self.now)}))
+
+    def test_no_overwrite(self):
+        record = self.issued()
+        changed = {**record, "probabilities": {"YES": 0.01, "NO": 0.99}}
+        with self.assertRaisesRegex(ContractError, "immutable"):
+            self.ledger.add_forecast(Forecast(**changed))
+        self.assertFalse(self.ledger.add_forecast(Forecast(**record)))
+        for sql in ("UPDATE records SET payload='{}'", "DELETE FROM records",
+                    "INSERT OR REPLACE INTO records SELECT seq,kind,key,created_at,'{}',"
+                    "prev_hash,hash FROM records"):
+            with self.assertRaises(sqlite3.IntegrityError):
+                self.ledger.db.execute(sql)
+
+    def test_tampering_is_detected(self):
+        self.issued()
+        _, head = self.ledger.verify()
+        snapshot = next(self.ledger.snapshots.iterdir())
+        original = snapshot.read_bytes()
+        snapshot.write_bytes(original[:-4])
+        with self.assertRaisesRegex(ContractError, "altered"):
+            self.ledger.verify()
+        snapshot.write_bytes(original)
+        db = self.ledger.db
+        db.executescript("DROP TRIGGER no_delete; DROP TRIGGER no_update; DROP TRIGGER no_replace;")
+        db.execute("DELETE FROM records WHERE seq=(SELECT max(seq) FROM records)")
+        self.ledger.verify()  # a chopped tail is self-consistent...
+        with self.assertRaisesRegex(ContractError, "checkpoint"):
+            self.ledger.verify(head)  # ...only an external checkpoint catches it
+        db.execute("UPDATE records SET payload='{}' WHERE seq=1")
+        with self.assertRaisesRegex(ContractError, "record 1 was altered"):
+            self.ledger.verify()
+
+
+class Pipeline(Base):
+    def test_issue_is_reproducible_idempotent_and_survives_restart(self):
+        first = forecast.issue(self.ledger, catalogue)
+        self.assertEqual(first["issued"], ["base-rate", "persistence", "negbin-52w"])
+        self.ledger.close()
+        self.ledger = self.open()
+        again = forecast.issue(self.ledger, down)  # served from the cached snapshot
+        self.assertEqual(again["issued"], [])
+        self.assertEqual(again["probability_yes"], first["probability_yes"])
+        self.assertEqual(len(self.ledger.all("forecast")), 3)
+        self.assertEqual(len(self.ledger.all("evidence")), 1)
+
+    def test_duplicate_ingestion_and_revision(self):
+        forecast.issue(self.ledger, catalogue)
+        self.now = NOW + timedelta(hours=7)  # cache expired, identical data refetched
+        forecast.issue(self.ledger, catalogue)
+        self.assertEqual(len(self.ledger.all("evidence")), 1)
+        self.now = NOW + timedelta(hours=14)
+        forecast.issue(self.ledger, lambda url: catalogue(url, lambda w: 40 if w % 2 else 10))
+        revisions = [f for f in self.ledger.all("forecast") if f["supersedes"]]
+        self.assertTrue(revisions)
+        self.assertEqual(len(self.ledger.all("evidence")), 2)
+
+    def test_abstains_when_source_is_missing_or_incomplete(self):
+        for fetcher in (down, lambda url: catalogue(url, lambda w: 1), lambda url: b"<html>"):
+            self.assertEqual(forecast.issue(self.ledger, fetcher)["status"], "abstained")
+        self.assertEqual(self.ledger.all("forecast"), [])
+        self.assertEqual(score.score(self.ledger)["abstained"], 1)
+
+    def run_to_resolution(self, events_in_window):
+        forecast.issue(self.ledger, catalogue)
+        self.now = TARGET + timedelta(days=11)
+        self.assertEqual(resolve.resolve(self.ledger, down)[0]["outcome"], "pending")
+        return resolve.resolve(self.ledger, lambda url: catalogue(url, lambda w: events_in_window))
+
+    def test_positive(self):
+        self.assertEqual(self.run_to_resolution(forecast.THRESHOLD + 1)[0]["outcome"], "YES")
+        report = score.score(self.ledger)
+        p = self.ledger.all("forecast")[0]["probabilities"]["YES"]
+        self.assertAlmostEqual(report["methods"]["base-rate"]["initial"]["brier"], (p - 1) ** 2)
+        self.assertTrue(report["methods"]["negbin-52w"]["initial"]["insufficient_sample"])
+        self.assertEqual(resolve.resolve(self.ledger, down), [])  # resolved once
+
+    def test_negative(self):
+        self.assertEqual(self.run_to_resolution(forecast.THRESHOLD)[0]["outcome"], "NO")
+
+    def test_missing_is_indeterminate_not_no(self):
+        self.assertEqual(self.run_to_resolution(0)[0]["outcome"], "pending")
+        self.now = TARGET + timedelta(days=40)
+        self.assertEqual(resolve.resolve(self.ledger, down)[0]["outcome"], "INDETERMINATE")
+        report = score.score(self.ledger)
+        self.assertEqual((report["indeterminate"], report["resolved_yes_no"]), (1, 0))
+
+    def test_not_resolved_before_the_settle_delay(self):
+        forecast.issue(self.ledger, catalogue)
+        self.now = TARGET + timedelta(days=8)
+        self.assertEqual(resolve.resolve(self.ledger, catalogue), [])
+
+    def test_thin_catalogue_is_not_no(self):
+        self.assertEqual(self.run_to_resolution(1)[0]["outcome"], "pending")
+        almost = lambda url: catalogue(url, lambda w: forecast.MIN_PLAUSIBLE - 1)
+        self.assertEqual(resolve.resolve(self.ledger, almost)[0]["outcome"], "pending")
+        self.assertEqual(self.ledger.all("resolution"), [])
+        with self.assertRaisesRegex(ContractError, "unknown evidence"):
+            self.ledger.add_resolution(forecast.question_for(TARGET).question_id, "NO",
+                                       observed=20, evidence_ids=["nope"], reason="x")
+
+    def test_one_failure_long_after_expiry_stays_pending(self):
+        forecast.issue(self.ledger, catalogue)
+        self.now = TARGET + timedelta(days=60)
+        self.assertEqual(resolve.resolve(self.ledger, down)[0]["outcome"], "pending")
+
+    def test_backdated_and_rolled_back_clock_rejected(self):
+        record = self.issued()
+        self.now = NOW + timedelta(days=2)
+        with self.assertRaisesRegex(ContractError, "backdated"):
+            self.ledger.add_forecast(Forecast(**{**record, "forecast_id": "old"}))
+        self.now = NOW - timedelta(days=1)
+        with self.assertRaisesRegex(ContractError, "clock"):
+            self.ledger.add_run("r", job="x")
+
+    def test_window_opening_mid_fetch_abstains(self):
+        self.now = TARGET - timedelta(seconds=30)
+
+        def slow(url):
+            self.now = TARGET + timedelta(seconds=30)
+            return catalogue(url)
+
+        self.assertEqual(forecast.issue(self.ledger, slow)["status"], "abstained")
+
+    def test_second_job_is_locked_out(self):
+        other = self.open()
+        with self.ledger.lock(), self.assertRaisesRegex(ContractError, "another job"):
+            with other.lock(timeout=0):
+                pass
+
+    def test_two_fresh_ledgers_reproduce_the_same_probabilities(self):
+        first = forecast.issue(self.ledger, catalogue)
+        with tempfile.TemporaryDirectory() as path:
+            other = Ledger(path, clock=lambda: self.now)
+            self.assertEqual(forecast.issue(other, catalogue)["probability_yes"],
+                             first["probability_yes"])
+            other.close()
+
+    def test_skipped_weeks_are_reported(self):
+        forecast.issue(self.ledger, catalogue)
+        self.now = NOW + timedelta(weeks=3)
+        forecast.issue(self.ledger, catalogue)
+        self.assertEqual(score.score(self.ledger)["weeks_never_registered"], 2)
+        self.now = NOW + timedelta(weeks=13)  # the scheduler stopped
+        self.assertEqual(score.score(self.ledger)["weeks_never_registered"], 11)
+
+
+class Methods(unittest.TestCase):
+    def test_hand_calculated_values(self):
+        self.assertEqual(forecast.base_rate([1, 5, 5], 2), 3 / 5)
+        self.assertEqual(forecast.persistence([1, 5, 1, 5], 2, 1), 1 / 3)
+        poisson_mean_2 = 1 - math.exp(-2) * (1 + 2)
+        self.assertAlmostEqual(forecast.negative_binomial([2, 2, 2], 1), poisson_mean_2)
+        self.assertAlmostEqual(score.log_loss(0.25, 1), -math.log(0.25))
+
+    def test_fetch_retries_then_reports(self):
+        calls = []
+
+        def opener(request, timeout):
+            calls.append(timeout)
+            raise http.client.IncompleteRead(b"")
+
+        with self.assertRaisesRegex(usgs.SourceError, "3 attempts"):
+            usgs.fetch("https://example.invalid", opener=opener, sleep=lambda s: None)
+        self.assertEqual(len(calls), 3)
+
+    def test_query_omits_limit_so_the_service_reports_a_count(self):
+        self.assertNotIn("limit=", usgs.build_url(TARGET, TARGET + forecast.WEEK, 5.0))
+
+    def test_parse_respects_window_and_deletions(self):
+        start, end = TARGET, TARGET + forecast.WEEK
+
+        def feature(name, when, status="reviewed"):
+            return {"id": name, "properties": {"type": "earthquake", "status": status,
+                                               "mag": 6, "time": int(when.timestamp() * 1000),
+                                               "updated": int(when.timestamp() * 1000)}}
+
+        features = [feature("a", start), feature("a", start), feature("b", end),
+                    feature("c", start, "deleted")]
+        raw = json.dumps({"metadata": {"count": 4}, "features": features}).encode()
+        partial = json.dumps({"metadata": {"count": 80}, "features": features}).encode()
+        with self.assertRaisesRegex(usgs.SourceError, "partial"):
+            usgs.parse(partial, start, end, 5.0)
+        self.assertEqual([e[0] for e in usgs.parse(raw, start, end, 5.0)], ["a"])
+        self.assertEqual(iso(start), "2026-03-09T00:00:00Z")
+
+
+if __name__ == "__main__":
+    unittest.main()
