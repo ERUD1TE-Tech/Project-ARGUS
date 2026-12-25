@@ -5,6 +5,7 @@ FAMILY name, never an edit to questions already registered.
 """
 
 import math
+import time
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -92,8 +93,8 @@ def negative_binomial(counts: list[int], threshold: int) -> float:
     return min(1.0, max(0.0, 1.0 - cdf))
 
 
-def _history(ledger, start, end, fetcher):
-    """Return (events, evidence record). Only complete-looking history is stored."""
+def history(ledger, start, end, fetcher):
+    """Return (events, evidence record) for 260 weeks. Only complete-looking data is stored."""
     url = usgs.build_url(start, end, MIN_MAGNITUDE)
     now = ledger.now()
     cached = [r for r in ledger.retrievals()
@@ -108,31 +109,38 @@ def _history(ledger, start, end, fetcher):
     return events, ledger.get(f"evidence:{evidence_id}")
 
 
+def probabilities(counts: list[int], threshold: int, lag: int) -> dict:
+    """Every method's P(YES) from complete weekly counts; shared by live issue and replay."""
+    return {
+        "base-rate": base_rate(counts, threshold),
+        "persistence": persistence(counts, threshold, lag),
+        "negbin-52w": negative_binomial(counts[-RECENT_WEEKS:], threshold),
+    }
+
+
 def issue(ledger, fetcher=usgs.fetch) -> dict:
     """Register next week's question, then forecast it or record why we abstained."""
     run_id = uuid.uuid4().hex
+    started = time.monotonic()
     history_end = monday(ledger.now())  # one reading, so both ends agree across midnight
     start = history_end + WEEK
     question = question_for(start)
     ledger.add_question(question)  # registered before looking at data: no cherry-picking
     try:
-        events, evidence = _history(ledger, history_end - HISTORY_WEEKS * WEEK, history_end, fetcher)
+        events, evidence = history(ledger, history_end - HISTORY_WEEKS * WEEK, history_end, fetcher)
         counts = weekly_counts(events, history_end, HISTORY_WEEKS)
         if ledger.now() >= start:
             raise usgs.SourceError("the window started while data was being fetched")
     except usgs.SourceError as exc:
         ledger.add_run(run_id, job="issue", status="abstained",
-                       question_id=question.question_id, reason=str(exc))
+                       question_id=question.question_id, reason=str(exc),
+                       elapsed_s=round(time.monotonic() - started, 3))
         return {"question_id": question.question_id, "status": "abstained", "reason": str(exc)}
 
     cutoff = iso(ledger.now())
     lag = (start - history_end) // WEEK + 1
     recent = counts[-RECENT_WEEKS:]
-    methods = {
-        "base-rate": base_rate(counts, THRESHOLD),
-        "persistence": persistence(counts, THRESHOLD, lag),
-        "negbin-52w": negative_binomial(recent, THRESHOLD),
-    }
+    methods = probabilities(counts, THRESHOLD, lag)
     issued = []
     previous = [f for f in ledger.all("forecast") if f["question_id"] == question.question_id]
     for method, probability in methods.items():
@@ -159,6 +167,6 @@ def issue(ledger, fetcher=usgs.fetch) -> dict:
         ))
         issued.append(method)
     ledger.add_run(run_id, job="issue", status="ok", question_id=question.question_id,
-                   issued=issued)
+                   issued=issued, elapsed_s=round(time.monotonic() - started, 3))
     return {"question_id": question.question_id, "status": "ok", "issued": issued,
             "probability_yes": methods}

@@ -66,6 +66,6 @@ pipeline runs; it says nothing about skill.
 
 ## Not done
 Schema migrations (only version 1 exists), request rate limiting beyond bounded retries,
-`ingest` as a separate command (`issue` ingests), `replay` and calibration (P2), disputes
-and resolution corrections, forecast config hashes and CPU/RAM/runtime accounting,
+`ingest` as a separate command (`issue` ingests), disputes and resolution corrections,
+forecast config hashes, CPU/RAM accounting,
 container packaging, scheduling, backup/restore.

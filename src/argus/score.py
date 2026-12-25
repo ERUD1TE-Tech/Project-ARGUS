@@ -1,32 +1,41 @@
-"""Proper scores over resolved questions, with coverage so nothing hides."""
+"""Prospective report: only forecasts that were issued before their window."""
 
-import math
 from datetime import timedelta
 
 from .contracts import parse_utc
-
-MIN_SAMPLE = 30  # below this, differences between methods are not interpretable
-BASELINE = "base-rate"
+from .metrics import promotion, summarise
 
 
-def brier(p: float, y: int) -> float:
-    return (p - y) ** 2
-
-
-def log_loss(p: float, y: int) -> float:
-    p = min(1 - 1e-6, max(1e-6, p))
-    return -math.log(p if y else 1 - p)
+def _operations(ledger) -> dict:
+    """What running this has cost, and what failed."""
+    runs = ledger.all("run")
+    jobs = [r for r in runs if r["job"] in ("issue", "resolve", "replay")]
+    timed = [r["elapsed_s"] for r in jobs if "elapsed_s" in r]
+    statuses = {}
+    for run in jobs:
+        key = f"{run['job']}:{run['status']}"
+        statuses[key] = statuses.get(key, 0) + 1
+    return {
+        "runs": statuses,
+        "fetches": sum(r["job"] == "fetch" and "bytes" in r for r in runs),
+        "bytes_fetched": sum(r.get("bytes", 0) for r in runs),
+        "mean_job_seconds": round(sum(timed) / len(timed), 2) if timed else None,
+        "experiments_attempted": len(ledger.all("experiment")),
+        "source_cost": 0,
+    }
 
 
 def score(ledger) -> dict:
     questions = ledger.all("question")
-    outcomes = {r["question_id"]: r["outcome"] for r in ledger.all("resolution")}
+    resolutions = {r["question_id"]: r["outcome"] for r in ledger.all("resolution")}
+    outcomes = {q: int(o == "YES") for q, o in resolutions.items() if o in ("YES", "NO")}
     first, latest = {}, {}
     for f in ledger.all("forecast"):
-        key = (f["method_id"], f["question_id"])
-        first.setdefault(key, f["probabilities"]["YES"])
-        latest[key] = f["probabilities"]["YES"]
-    forecast_ids = {question_id for _, question_id in first}
+        p, question_id = f["probabilities"]["YES"], f["question_id"]
+        first.setdefault(f["method_id"], {}).setdefault(question_id, p)
+        latest.setdefault(f["method_id"], {})[question_id] = p
+    forecast_ids = {question_id for cases in first.values() for question_id in cases}
+
     starts = sorted(parse_utc(q["horizon_start"]) for q in questions)
     missed = 0
     if starts:  # every week from the first one through the week now under way was eligible
@@ -35,34 +44,20 @@ def score(ledger) -> dict:
         eligible = max(0, (current - starts[0]) // timedelta(days=7) + 1)
         missed = eligible - sum(s <= current for s in starts)
 
-    report = {
+    initial = summarise(first, outcomes)
+    return {
+        "cohort": "prospective",
         "questions": len(questions),
         "weeks_never_registered": missed,
         "abstained": sum(q["question_id"] not in forecast_ids for q in questions),
-        "resolved_yes_no": sum(o != "INDETERMINATE" for o in outcomes.values()),
-        "indeterminate": sum(o == "INDETERMINATE" for o in outcomes.values()),
-        "unresolved": len(questions) - len(outcomes),
-        "methods": {},
+        "resolved_yes_no": len(outcomes),
+        "indeterminate": len(resolutions) - len(outcomes),
+        "unresolved": len(questions) - len(resolutions),
+        "questions_not_forecast": {
+            method: len(questions) - len(cases) for method, cases in sorted(first.items())},
+        "initial": initial,
+        "latest_revision": summarise(latest, outcomes),
+        "promotion": {method: promotion(initial, method, prospective=True)[1]
+                      for method in sorted(first)},
+        "operations": _operations(ledger),
     }
-    for label, table in (("initial", first), ("latest", latest)):
-        for method in sorted({m for m, _ in table}):
-            scored = {q: (p, int(outcomes[q] == "YES")) for (m, q), p in table.items()
-                      if m == method and outcomes.get(q) in ("YES", "NO")}
-            entry = report["methods"].setdefault(method, {})
-            entry["questions_not_forecast"] = sum((method, q["question_id"]) not in table
-                                                  for q in questions)
-            if not scored:
-                entry[label] = {"n": 0}
-                continue
-            n = len(scored)
-            result = {"n": n,
-                      "brier": sum(brier(*v) for v in scored.values()) / n,
-                      "log_loss": sum(log_loss(*v) for v in scored.values()) / n,
-                      "insufficient_sample": n < MIN_SAMPLE}
-            paired = [(brier(p, y), brier(table[(BASELINE, q)], y))
-                      for q, (p, y) in scored.items() if (BASELINE, q) in table]
-            if method != BASELINE and paired:
-                result["brier_minus_base_rate"] = sum(a - b for a, b in paired) / len(paired)
-                result["paired_n"] = len(paired)
-            entry[label] = result
-    return report

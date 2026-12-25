@@ -1,5 +1,6 @@
 """Outcome resolution. Deliberately imports nothing from the forecasting code."""
 
+import time
 import uuid
 from datetime import timedelta
 
@@ -17,6 +18,7 @@ def resolve(ledger, fetcher=usgs.fetch) -> list[dict]:
             continue
         if ledger.now() < end + timedelta(hours=question["settle_hours"]):
             continue
+        started = time.monotonic()
         url = usgs.build_url(start, end, question["min_magnitude"])
         try:
             raw = fetcher(url)
@@ -46,5 +48,7 @@ def resolve(ledger, fetcher=usgs.fetch) -> list[dict]:
         outcome = "YES" if len(events) > question["threshold"] else "NO"
         ledger.add_resolution(question_id, outcome, observed=len(events),
                               evidence_ids=[evidence_id], reason="registered rule applied")
+        ledger.add_run(uuid.uuid4().hex, job="resolve", status="ok", question_id=question_id,
+                       elapsed_s=round(time.monotonic() - started, 3))
         results.append({"question_id": question_id, "outcome": outcome, "observed": len(events)})
     return results

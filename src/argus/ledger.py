@@ -135,7 +135,7 @@ class Ledger:
         """
         evidence_id = sha256(canonical([source_id, url, content]).encode())
         if self.get(f"evidence:{evidence_id}"):
-            self._log_retrieval(url, evidence_id)
+            self._log_retrieval(url, evidence_id, len(raw))
             return evidence_id
         digest = sha256(raw)
         path = self.snapshots / f"{digest}.gz"
@@ -150,12 +150,12 @@ class Ledger:
             "sha256": digest, "event_time_max": event_time_max,
             "revised_at_max": revised_at_max,
         })
-        self._log_retrieval(url, evidence_id)
+        self._log_retrieval(url, evidence_id, len(raw))
         return evidence_id
 
-    def _log_retrieval(self, url: str, evidence_id: str) -> None:
+    def _log_retrieval(self, url: str, evidence_id: str, size: int) -> None:
         self.add_run(uuid.uuid4().hex, job="fetch", url=url, evidence_id=evidence_id,
-                     retrieved_at=iso(self.now()))
+                     retrieved_at=iso(self.now()), bytes=size)
 
     def retrievals(self) -> list[dict]:
         return [r for r in self.all("run") if r["job"] == "fetch"]
@@ -223,6 +223,10 @@ class Ledger:
             "question_id": question_id, "outcome": outcome, "observed": observed,
             "evidence_ids": evidence_ids, "reason": reason,
         })
+
+    def add_experiment(self, experiment_id: str, spec: dict) -> None:
+        """Register what will be tried before trying it, so failures and repeats stay visible."""
+        self._append("experiment", f"experiment:{experiment_id}", spec)
 
     def add_run(self, run_id: str, **details) -> None:
         self._append("run", f"run:{run_id}", {"run_id": run_id, **details})

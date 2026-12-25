@@ -10,6 +10,7 @@ from pathlib import Path
 from .contracts import ContractError, parse_utc
 from .forecast import issue
 from .ledger import Ledger
+from .replay import replay
 from .resolve import resolve
 from .score import score
 
@@ -31,12 +32,12 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="argus")
     parser.add_argument("--data", default=os.environ.get("ARGUS_DATA", "data"))
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("init", "issue", "resolve", "run-once", "score", "health", "export"):
+    for name in ("init", "issue", "resolve", "run-once", "replay", "score", "health", "export"):
         sub.add_parser(name)
     sub.add_parser("verify-ledger").add_argument("--expect", help="earlier head hash")
     args = parser.parse_args(argv)
 
-    if args.command not in ("init", "issue", "run-once") and not (
+    if args.command not in ("init", "issue", "run-once", "replay") and not (
             Path(args.data) / "ledger.db").is_file():
         print(f"error: no ledger in {args.data}", file=sys.stderr)
         return 2
@@ -58,6 +59,10 @@ def main(argv=None) -> int:
                 result = {"resolved": resolve(ledger), "issued": issue(ledger)}
             code = int(result["issued"]["status"] != "ok"
                        or any(r["outcome"] == "pending" for r in result["resolved"]))
+        elif args.command == "replay":
+            with ledger.lock():
+                result = replay(ledger)
+            code = 0 if result["status"] == "ok" else 1
         elif args.command == "score":
             result = score(ledger)
         elif args.command == "health":

@@ -10,7 +10,7 @@ import urllib.parse
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
-from argus import forecast, resolve, score, usgs
+from argus import forecast, metrics, replay, resolve, score, usgs
 from argus.contracts import ContractError, Forecast, iso, parse_utc, validate_probabilities
 from argus.ledger import Ledger
 
@@ -168,8 +168,8 @@ class Pipeline(Base):
         self.assertEqual(self.run_to_resolution(forecast.THRESHOLD + 1)[0]["outcome"], "YES")
         report = score.score(self.ledger)
         p = self.ledger.all("forecast")[0]["probabilities"]["YES"]
-        self.assertAlmostEqual(report["methods"]["base-rate"]["initial"]["brier"], (p - 1) ** 2)
-        self.assertTrue(report["methods"]["negbin-52w"]["initial"]["insufficient_sample"])
+        self.assertAlmostEqual(report["initial"]["methods"]["base-rate"]["brier"], (p - 1) ** 2)
+        self.assertTrue(report["initial"]["insufficient_sample"])
         self.assertEqual(resolve.resolve(self.ledger, down), [])  # resolved once
 
     def test_negative(self):
@@ -242,13 +242,68 @@ class Pipeline(Base):
         self.assertEqual(score.score(self.ledger)["weeks_never_registered"], 11)
 
 
+class Replay(Base):
+    def test_no_future_weeks_reach_a_forecast(self):
+        counts = [20 + (i * 7) % 31 for i in range(80)]
+        before = dict(replay.walk(counts, 32, 60))
+        target = 70
+        tampered = counts[:target - 1] + [999] * (len(counts) - target + 1)
+        self.assertEqual(dict(replay.walk(tampered, 32, 60))[target], before[target])
+        self.assertEqual(min(before), 61)
+
+    def test_replay_is_registered_labelled_and_leaves_the_cohort_alone(self):
+        report = replay.replay(self.ledger, catalogue)
+        self.assertEqual(report["status"], "ok")
+        sizes = [r["matched_n"] for r in report["results"].values()]
+        self.assertEqual(sum(sizes), 3 * 260 - 261)
+        self.assertEqual(set(report["promotion"].values()),
+                         {"retrospective evidence cannot promote a method"})
+        self.assertEqual(self.ledger.all("forecast"), [])
+        self.assertEqual(score.score(self.ledger)["initial"]["matched_n"], 0)
+
+    def test_failed_experiments_stay_on_record(self):
+        self.assertEqual(replay.replay(self.ledger, down)["status"], "failed")
+        replay.replay(self.ledger, down)
+        operations = score.score(self.ledger)["operations"]
+        self.assertEqual(operations["experiments_attempted"], 2)
+        self.assertEqual(operations["runs"], {"replay:failed": 2})
+
+
+class Metrics(unittest.TestCase):
+    def test_identical_cases_only(self):
+        table = {"base-rate": {"a": 0.5, "b": 0.5}, "other": {"a": 0.9}}
+        summary = metrics.summarise(table, {"a": 1, "b": 0})
+        self.assertEqual(summary["matched_n"], 1)
+        self.assertAlmostEqual(summary["methods"]["other"]["brier"], 0.01)
+        self.assertAlmostEqual(summary["methods"]["other"]["brier_minus_base_rate"], -0.24)
+        self.assertNotIn("interval_95", summary["methods"]["other"])
+
+    def test_calibration_bins_carry_counts(self):
+        bins = metrics.calibration_bins([(0.11, 0), (0.19, 1), (1.0, 1)])
+        self.assertEqual([(b["from"], b["n"], b["observed"]) for b in bins],
+                         [(0.1, 2, 0.5), (0.9, 1, 1.0)])
+
+    def test_promotion_needs_prospective_evidence(self):
+        cases = [f"{i:03}" for i in range(40)]
+        outcomes = {c: i % 2 for i, c in enumerate(cases)}
+        table = {"base-rate": {c: 0.5 for c in cases},
+                 "good": {c: 0.1 + 0.8 * outcomes[c] for c in cases}}
+        summary = metrics.summarise(table, outcomes)
+        interval = summary["methods"]["good"]["interval_95"]
+        self.assertAlmostEqual(interval[0], -0.24)
+        self.assertAlmostEqual(interval[1], -0.24)
+        self.assertTrue(metrics.promotion(summary, "good", prospective=True)[0])
+        self.assertFalse(metrics.promotion(summary, "good", prospective=False)[0])
+        self.assertFalse(metrics.promotion(summary, "base-rate", prospective=True)[0])
+
+
 class Methods(unittest.TestCase):
     def test_hand_calculated_values(self):
         self.assertEqual(forecast.base_rate([1, 5, 5], 2), 3 / 5)
         self.assertEqual(forecast.persistence([1, 5, 1, 5], 2, 1), 1 / 3)
         poisson_mean_2 = 1 - math.exp(-2) * (1 + 2)
         self.assertAlmostEqual(forecast.negative_binomial([2, 2, 2], 1), poisson_mean_2)
-        self.assertAlmostEqual(score.log_loss(0.25, 1), -math.log(0.25))
+        self.assertAlmostEqual(metrics.log_loss(0.25, 1), -math.log(0.25))
 
     def test_fetch_retries_then_reports(self):
         calls = []
