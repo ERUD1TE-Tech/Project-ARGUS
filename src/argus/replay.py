@@ -8,9 +8,9 @@ the time. The catalogue is today's revised one.
 import time
 import uuid
 
-from . import forecast, usgs
+from . import __version__, forecast, usgs
 from .contracts import iso
-from .metrics import BASELINE, BLOCK, MIN_SAMPLE, promotion, summarise
+from .metrics import BASELINE, BLOCK, MIN_SAMPLE, RESAMPLES, promotion, summarise
 
 CHUNKS = 3  # 3 x 260 weeks: five to warm up, about ten to evaluate
 LAG = 2
@@ -33,9 +33,11 @@ def replay(ledger, fetcher=usgs.fetch) -> dict:
     spec = {
         "experiment_id": experiment_id, "cohort": "retrospective", "family": forecast.FAMILY,
         "baseline": BASELINE, "metric": "brier", "lag_weeks": LAG,
-        "window_weeks": forecast.HISTORY_WEEKS, "recent_weeks": forecast.RECENT_WEEKS,
+        "methods": forecast.method_configs(), "code_version": __version__,
+        "threshold": forecast.THRESHOLD, "threshold_chosen_from": THRESHOLD_CHOSEN_FROM,
+        "min_plausible": forecast.MIN_PLAUSIBLE, "resamples": RESAMPLES, "seed": 0,
         "data_from": iso(first), "data_to": iso(end),
-        "interval": f"moving block bootstrap, {BLOCK} weeks, 95%", "min_sample": MIN_SAMPLE,
+        "interval": f"circular block bootstrap, {BLOCK} weeks, 95%", "min_sample": MIN_SAMPLE,
         "can_promote": False,
     }
     ledger.add_experiment(experiment_id, spec)
@@ -58,9 +60,11 @@ def replay(ledger, fetcher=usgs.fetch) -> dict:
             for method, p in probabilities.items():
                 periods[period].setdefault(method, {})[week] = p
         results = {name: summarise(table, outcomes) for name, table in periods.items()}
-    except usgs.SourceError as exc:
+    except BaseException as exc:  # interrupted or crashed attempts stay on record too
         ledger.add_run(uuid.uuid4().hex, job="replay", status="failed",
-                       experiment_id=experiment_id, reason=str(exc))
+                       experiment_id=experiment_id, reason=f"{type(exc).__name__}: {exc}")
+        if not isinstance(exc, usgs.SourceError):
+            raise
         return {"experiment_id": experiment_id, "status": "failed", "reason": str(exc)}
 
     ledger.add_run(uuid.uuid4().hex, job="replay", status="ok", experiment_id=experiment_id,
@@ -68,8 +72,9 @@ def replay(ledger, fetcher=usgs.fetch) -> dict:
                    elapsed_s=round(time.monotonic() - started, 3))
     return {
         "experiment_id": experiment_id, "status": "ok", "cohort": "retrospective",
-        "caveat": "revised catalogue, not what was known then; cannot promote any method",
+        "caveat": ("revised catalogue, not what was known then; the threshold was chosen from "
+                   f"weeks since {THRESHOLD_CHOSEN_FROM}; cannot promote any method"),
         "results": results,
-        "promotion": {m: promotion(results["before_threshold_window"], m, prospective=False)[1]
-                      for m in results["before_threshold_window"]["methods"]},
+        "promotion": {m: promotion({}, {}, m, prospective=False)[1]
+                      for m in forecast.method_configs()},
     }

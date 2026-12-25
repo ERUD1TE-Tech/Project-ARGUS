@@ -7,6 +7,7 @@ import sqlite3
 import tempfile
 import unittest
 import urllib.parse
+from unittest import mock
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
@@ -26,13 +27,18 @@ def catalogue(url, per_week=lambda week: 20 + (week % 5) * 7):
     while moment < end:
         week = (moment - datetime(1970, 1, 5, tzinfo=UTC)).days // 7
         for i in range(per_week(week)):
-            when = moment + timedelta(hours=i)
+            when = moment + timedelta(hours=i * 5 % 168)  # spread over the week
             features.append({"id": f"{week}-{i}", "properties": {
                 "type": "earthquake", "status": "reviewed", "mag": 5.5,
                 "updated": int(when.timestamp() * 1000),
                 "time": int(when.timestamp() * 1000)}})
         moment += forecast.WEEK
     return json.dumps({"metadata": {"count": len(features)}, "features": features}).encode()
+
+
+def thin_start(url):
+    """Twelve events in the first twelve hours of each week, then silence."""
+    return catalogue(url, lambda w: 12)
 
 
 def down(url):
@@ -196,6 +202,13 @@ class Pipeline(Base):
             self.ledger.add_resolution(forecast.question_for(TARGET).question_id, "NO",
                                        observed=20, evidence_ids=["nope"], reason="x")
 
+    def test_long_quiet_gap_is_not_no(self):
+        forecast.issue(self.ledger, catalogue)
+        self.now = TARGET + timedelta(days=11)
+        result = resolve.resolve(self.ledger, thin_start)[0]
+        self.assertEqual(result["outcome"], "pending")
+        self.assertIn("gap", result["reason"])
+
     def test_one_failure_long_after_expiry_stays_pending(self):
         forecast.issue(self.ledger, catalogue)
         self.now = TARGET + timedelta(days=60)
@@ -283,18 +296,63 @@ class Metrics(unittest.TestCase):
         self.assertEqual([(b["from"], b["n"], b["observed"]) for b in bins],
                          [(0.1, 2, 0.5), (0.9, 1, 1.0)])
 
-    def test_promotion_needs_prospective_evidence(self):
-        cases = [f"{i:03}" for i in range(40)]
+    def table(self, n=120):
+        cases = [f"{i:03}" for i in range(n)]
         outcomes = {c: i % 2 for i, c in enumerate(cases)}
-        table = {"base-rate": {c: 0.5 for c in cases},
-                 "good": {c: 0.1 + 0.8 * outcomes[c] for c in cases}}
-        summary = metrics.summarise(table, outcomes)
-        interval = summary["methods"]["good"]["interval_95"]
+        return cases, outcomes, {"base-rate": {c: 0.5 for c in cases},
+                                 "good": {c: 0.1 + 0.8 * outcomes[c] for c in cases}}
+
+    def may(self, table, outcomes, method="good", prospective=True):
+        return metrics.promotion(table, outcomes, method, prospective=prospective)
+
+    def test_promotion_needs_enough_prospective_evidence(self):
+        cases, outcomes, table = self.table()
+        interval = metrics.summarise(table, outcomes)["methods"]["good"]["interval_95"]
         self.assertAlmostEqual(interval[0], -0.24)
         self.assertAlmostEqual(interval[1], -0.24)
-        self.assertTrue(metrics.promotion(summary, "good", prospective=True)[0])
-        self.assertFalse(metrics.promotion(summary, "good", prospective=False)[0])
-        self.assertFalse(metrics.promotion(summary, "base-rate", prospective=True)[0])
+        self.assertTrue(self.may(table, outcomes)[0])
+        self.assertFalse(self.may(table, outcomes, prospective=False)[0])
+        self.assertFalse(self.may(table, outcomes, "base-rate")[0])
+        _, short_outcomes, short = self.table(103)
+        self.assertIn("103 of 104", self.may(short, short_outcomes)[1])
+
+    def test_cannot_win_by_choosing_weeks(self):
+        cases, outcomes, table = self.table(240)
+        table["picky"] = {c: 0.0 for c in cases if not outcomes[c]}
+        self.assertIn("skipped", self.may(table, outcomes, "picky")[1])
+        self.assertTrue(self.may(table, outcomes)[0])  # and cannot block others
+
+    def test_edge_weeks_are_not_underweighted(self):
+        values = [1.0] * 4 + [-0.1] * 26  # worse on average, all of it in the first weeks
+        low, high = metrics.block_interval(values)
+        self.assertGreater(high, 0)
+
+    def test_later_cases_cannot_reopen_the_decision(self):
+        cases, outcomes, table = self.table(300)
+        for c in cases[:104]:
+            table["good"][c] = 0.5
+        self.assertFalse(self.may(table, outcomes)[0])
+
+
+class Versions(Base):
+    def test_changed_method_is_not_pooled_and_is_registered(self):
+        forecast.issue(self.ledger, catalogue)
+        self.now = NOW + timedelta(weeks=1)
+        with mock.patch.object(forecast, "RECENT_WEEKS", 26):
+            forecast.issue(self.ledger, catalogue)
+        report = score.score(self.ledger)
+        names = set(report["questions_not_forecast"])
+        self.assertEqual(len([n for n in names if n.startswith("negbin-52w@")]), 2)
+        self.assertIn("base-rate", names)
+        self.assertEqual(report["operations"]["method_versions_registered"], 4)
+
+    def test_interrupted_replay_is_recorded(self):
+        def interrupted(url):
+            raise KeyboardInterrupt
+
+        with self.assertRaises(KeyboardInterrupt):
+            replay.replay(self.ledger, interrupted)
+        self.assertEqual(score.score(self.ledger)["operations"]["runs"], {"replay:failed": 1})
 
 
 class Methods(unittest.TestCase):

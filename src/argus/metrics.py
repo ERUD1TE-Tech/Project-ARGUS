@@ -9,6 +9,8 @@ import random
 
 MIN_SAMPLE = 30  # below this, differences between methods are not interpretable
 BASELINE = "base-rate"
+PROMOTE_N = 104  # one predeclared look: the first two years of matched weeks
+ALPHA = 0.05
 BLOCK = 8  # weeks resampled together, because aftershock bursts make neighbours dependent
 RESAMPLES = 2000
 
@@ -33,20 +35,25 @@ def calibration_bins(pairs: list, bins: int = 10) -> list[dict]:
             for i, group in sorted(grouped.items())]
 
 
-def block_interval(values: list, seed: int = 0) -> list[float]:
-    """95% moving-block bootstrap interval for the mean of a chronological series."""
+def block_interval(values: list, alpha: float = ALPHA, seed: int = 0) -> list[float]:
+    """Circular block bootstrap interval for the mean of a chronological series.
+
+    Blocks wrap around the end, so the first and last weeks are drawn as often as the rest.
+    """
     n = len(values)
     block = min(BLOCK, n)
+    wrapped = values + values[:block - 1]
     rng = random.Random(seed)
     means = []
     for _ in range(RESAMPLES):
         sample = []
         while len(sample) < n:
-            start = rng.randrange(n - block + 1)
-            sample.extend(values[start:start + block])
+            start = rng.randrange(n)
+            sample.extend(wrapped[start:start + block])
         means.append(sum(sample[:n]) / n)
     means.sort()
-    return [means[int(0.025 * RESAMPLES)], means[int(0.975 * RESAMPLES) - 1]]
+    tail = int(alpha / 2 * RESAMPLES)
+    return [means[tail], means[RESAMPLES - 1 - tail]]
 
 
 def summarise(table: dict, outcomes: dict) -> dict:
@@ -55,7 +62,7 @@ def summarise(table: dict, outcomes: dict) -> dict:
     Case keys must sort chronologically.
     """
     if not table:
-        return {"matched_n": 0, "methods": {}}
+        return {"matched_n": 0, "insufficient_sample": True, "methods": {}}
     cases = sorted(set(outcomes).intersection(*table.values()))
     report = {"matched_n": len(cases), "insufficient_sample": len(cases) < MIN_SAMPLE,
               "methods": {}}
@@ -76,15 +83,28 @@ def summarise(table: dict, outcomes: dict) -> dict:
     return report
 
 
-def promotion(summary: dict, method: str, *, prospective: bool) -> tuple[bool, str]:
-    """May `method` replace the baseline? Only prospective evidence can ever say yes."""
+def promotion(table: dict, outcomes: dict, method: str, *, prospective: bool) -> tuple[bool, str]:
+    """May `method` replace the baseline? Only prospective evidence can ever say yes.
+
+    The challenger must have forecast every resolved baseline case since its first, so it
+    cannot choose its weeks. It is judged once, on the first PROMOTE_N of them, with alpha
+    divided by the number of challengers.
+    """
     if not prospective:
         return False, "retrospective evidence cannot promote a method"
     if method == BASELINE:
         return False, "this is the baseline"
-    interval = summary["methods"].get(method, {}).get("interval_95")
-    if interval is None:
-        return False, f"fewer than {MIN_SAMPLE} matched prospective cases"
-    if interval[1] >= 0:
-        return False, "no improvement over the baseline at 95%"
+    mine, base = table.get(method, {}), table.get(BASELINE, {})
+    if not mine or not base:
+        return False, "nothing to compare with the baseline"
+    cases = sorted(c for c in set(outcomes) & set(base) if c >= min(mine))
+    skipped = sum(c not in mine for c in cases)
+    if skipped:
+        return False, f"skipped {skipped} cases the baseline forecast"
+    if len(cases) < PROMOTE_N:
+        return False, f"{len(cases)} of {PROMOTE_N} matched prospective cases"
+    differences = [brier(mine[c], outcomes[c]) - brier(base[c], outcomes[c])
+                   for c in cases[:PROMOTE_N]]
+    if block_interval(differences, ALPHA / max(1, len(table) - 1))[1] >= 0:
+        return False, "no improvement over the baseline on the predeclared cases"
     return True, "beats the baseline prospectively; a person still has to decide"

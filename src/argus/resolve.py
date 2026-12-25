@@ -23,9 +23,14 @@ def resolve(ledger, fetcher=usgs.fetch) -> list[dict]:
         try:
             raw = fetcher(url)
             events = usgs.parse(raw, start, end, question["min_magnitude"])
-            floor = question["min_plausible"]
-            if len(events) <= question["threshold"] and len(events) < floor:
-                raise usgs.SourceError(f"only {len(events)} events; catalogue looks incomplete")
+            if len(events) <= question["threshold"]:  # only NO depends on completeness
+                if len(events) < question["min_plausible"]:
+                    raise usgs.SourceError(f"only {len(events)} events; catalogue looks incomplete")
+                # questions registered before this rule keep the one they were issued under
+                limit = question.get("max_gap_hours")
+                marks = [start.timestamp() * 1000, *(e[1] for e in events), end.timestamp() * 1000]
+                if limit and max(b - a for a, b in zip(marks, marks[1:])) > limit * 3_600_000:
+                    raise usgs.SourceError(f"a gap over {limit}h; catalogue looks incomplete")
         except usgs.SourceError as exc:
             # One blip after a long outage of the scheduler must not settle it for ever:
             # INDETERMINATE also needs an earlier failure at least a day old.

@@ -51,6 +51,7 @@ class Question:
     min_magnitude: float
     threshold: int
     min_plausible: int
+    max_gap_hours: int
     horizon_start: str
     horizon_end: str
     settle_hours: int
@@ -68,6 +69,7 @@ class Question:
         require(type(self.threshold) is int and self.threshold >= 0, "threshold must be an int >= 0")
         require(type(self.min_plausible) is int and 1 <= self.min_plausible <= self.threshold,
                 "min_plausible must be between 1 and the threshold")
+        require(type(self.max_gap_hours) is int and self.max_gap_hours > 0, "max_gap_hours must be > 0")
         require(math.isfinite(self.min_magnitude), "min_magnitude must be finite")
         start, end = parse_utc(self.horizon_start), parse_utc(self.horizon_end)
         require(start < end, "horizon_start must precede horizon_end")

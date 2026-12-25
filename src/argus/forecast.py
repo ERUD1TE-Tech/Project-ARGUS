@@ -4,6 +4,8 @@ The family is fixed (docs/adr/0001). Changing the magnitude or threshold means a
 FAMILY name, never an edit to questions already registered.
 """
 
+import hashlib
+import json
 import math
 import time
 import uuid
@@ -12,12 +14,13 @@ from datetime import UTC, datetime, timedelta
 from . import __version__, usgs
 from .contracts import Forecast, Question, iso, parse_utc
 
-FAMILY = "quake-m50-global-weekly-v1"
+FAMILY = "quake-m50-global-weekly-v2"  # v2: NO also needs no long quiet gap
 MIN_MAGNITUDE = 5.0
 THRESHOLD = 32  # median weekly count 2021-01-04..2026-12-21, fixed before any forecast
 SETTLE_HOURS = 72
 EXPIRY_DAYS = 30
 MIN_PLAUSIBLE = 10  # quietest week 2021-2026 had 16; fewer means the catalogue is incomplete
+MAX_GAP_HOURS = 96  # longest real gap 2011-2026 was 66h
 HISTORY_WEEKS = 260
 RECENT_WEEKS = 52
 CACHE_HOURS = 6
@@ -40,14 +43,15 @@ def question_for(start: datetime) -> Question:
         min_magnitude=MIN_MAGNITUDE,
         threshold=THRESHOLD,
         min_plausible=MIN_PLAUSIBLE,
+        max_gap_hours=MAX_GAP_HOURS,
         horizon_start=iso(start),
         horizon_end=iso(end),
         settle_hours=SETTLE_HOURS,
         expiry=iso(end + timedelta(days=EXPIRY_DAYS)),
         resolution_rule=(f"Count in a catalogue retrieved at least {SETTLE_HOURS}h after the "
                          f"window closes: YES if > {THRESHOLD}, else NO. NO needs at least "
-                         f"{MIN_PLAUSIBLE} events. An unobtainable, partial or implausible "
-                         "catalogue is not NO; it is INDETERMINATE after expiry."),
+                         f"{MIN_PLAUSIBLE} events and no gap over {MAX_GAP_HOURS}h without one. An "
+                         "unobtainable, partial or implausible catalogue is not NO; it is INDETERMINATE after expiry."),
         resolution_source=usgs.BASE_URL,
     )
 
@@ -118,6 +122,20 @@ def probabilities(counts: list[int], threshold: int, lag: int) -> dict:
     }
 
 
+def method_configs() -> dict:
+    """What defines each method. A changed formula must also bump __version__."""
+    return {
+        "base-rate": {"window_weeks": HISTORY_WEEKS},
+        "persistence": {"window_weeks": HISTORY_WEEKS},
+        "negbin-52w": {"recent_weeks": RECENT_WEEKS},
+    }
+
+
+def model_version(method: str) -> str:
+    config = json.dumps(method_configs()[method], sort_keys=True).encode()
+    return f"{__version__}:{hashlib.sha256(config).hexdigest()[:8]}"
+
+
 def issue(ledger, fetcher=usgs.fetch) -> dict:
     """Register next week's question, then forecast it or record why we abstained."""
     run_id = uuid.uuid4().hex
@@ -147,6 +165,10 @@ def issue(ledger, fetcher=usgs.fetch) -> dict:
         prior = next((f for f in reversed(previous) if f["method_id"] == method), None)
         if prior and prior["probabilities"]["YES"] == probability:
             continue  # nothing changed, so no revision
+        version = model_version(method)
+        ledger.add_experiment(f"method:{method}:{version}", {
+            "type": "method", "method_id": method, "model_version": version,
+            "config": method_configs()[method]})
         ledger.add_forecast(Forecast(
             forecast_id=uuid.uuid4().hex,
             question_id=question.question_id,
@@ -161,7 +183,7 @@ def issue(ledger, fetcher=usgs.fetch) -> dict:
                          "recent_mean_count": sum(recent) / len(recent)},
             rationale=f"{method} on weekly USGS counts up to {iso(history_end)}",
             assumptions=["weekly counts are exchangeable enough for a simple baseline"],
-            model_version=__version__,
+            model_version=version,
             run_id=run_id,
             supersedes=prior["forecast_id"] if prior else None,
         ))

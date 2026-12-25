@@ -21,7 +21,7 @@ service caps a query at 20,000 events; we send at most one query per job per que
 reuse a snapshot for six hours. Re-check the usage policy before raising request volume.
 
 ## First portfolio
-`quake-m50-global-weekly-v1`: will the global count of M>=5.0 earthquakes in the next
+`quake-m50-global-weekly-v2`: will the global count of M>=5.0 earthquakes in the next
 Monday-to-Monday UTC week exceed 32? 32 is the median of the 311 weekly counts from
 2021-01-04 to 2026-12-21 (mean 36.4, variance 534), fixed before the first forecast.
 
@@ -46,8 +46,10 @@ availability and newest event time are at or before its cutoff, and must be reco
 before its window starts. Resolution waits 72 hours after the window. A catalogue that
 cannot be fetched, is partial, or holds fewer than 10 events is never NO: it stays pending,
 then INDETERMINATE after 30 days once failures span at least a day. The floor of 10 is set
-under the quietest week of 2021-2026 (16). It cannot prove completeness: a consistently
-incomplete catalogue holding 10-32 events would still resolve NO.
+under the quietest week of 2021-2026 (16). From `v2`, NO also needs no gap over 96 hours
+without an event (the longest seen 2011-2026 was 66). Neither proves completeness: a
+catalogue thinned evenly across the week, holding 10-32 events, would still resolve NO.
+The one `v1` question issued before this rule resolves under `v1` and is scored apart.
 
 A forecast must be recorded within five minutes of its issue time, the clock may not run
 behind the ledger, and one job runs at a time (`jobs.lock`). The system clock is trusted.
