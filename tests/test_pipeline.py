@@ -420,13 +420,26 @@ class Collection(Base):
         self.assertEqual(self.ledger.read_snapshot(evidence["evidence_id"]), b"you sent ***")
         self.assertNotIn("SECRET123", "".join(str(row) for row in self.ledger.rows()))
 
+    def test_header_keys_are_sent_but_not_put_in_the_url(self):
+        source = [{"id": "h", "url": "https://h.invalid/x", "every_days": 1, "key": "svc",
+                   "header": "token"}]
+        seen = []
+
+        def fetch(url, attempts, headers):
+            seen.append((url, headers))
+            return b"ok"
+
+        collect.collect(self.ledger, fetch, source, pause=0, keys={"svc": "SECRET123"})
+        self.assertEqual(seen, [("https://h.invalid/x", {"token": "SECRET123"})])
+        self.assertNotIn("SECRET123", "".join(str(row) for row in self.ledger.rows()))
+
     def test_registry_is_well_formed(self):
         sources = json.loads(collect.REGISTRY.read_text(encoding="utf-8"))
         self.assertEqual(len({s["id"] for s in sources}), len(sources))
         for source in sources:
             url = collect.expand(source["url"], NOW)
             self.assertNotIn("{", url.replace("{KEY}", ""), source["id"])
-            self.assertEqual("{KEY}" in url, "key" in source)
+            self.assertEqual("{KEY}" in url or "header" in source, "key" in source)
             self.assertTrue(url.startswith(("https://", "http://data.gdeltproject.org/")))
             self.assertIn(source["every_days"], (1, 7))
             self.assertTrue(source["terms"])
