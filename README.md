@@ -43,6 +43,21 @@ flowchart TD
 
 ## Status
 
-**Design and research phase.** No functioning forecasting engine, live predictions, or independently verified predictive performance are claimed.
+**Early implementation (P0 and P1).** One vertical slice runs end to end on a weekly USGS earthquake-count question, with an append-only audit ledger and three simple baselines. No forecast has been resolved yet, and no predictive performance is claimed. Choices and limits: [ADR 0001](docs/adr/0001-p0-p1-foundation.md).
+
+## Running it
+
+Python 3.12+, no third-party runtime dependencies.
+
+```sh
+pip install -e .                 # or set PYTHONPATH=src
+python -m argus run-once         # resolve what is due, then forecast next week
+python -m argus score            # Brier and log loss, with coverage
+python -m argus health           # ledger integrity, overdue questions, evidence age
+python -m argus verify-ledger    # prints the head hash; keep it, pass back with --expect
+python -m unittest               # offline tests
+```
+
+Also `init`, `issue`, `resolve` and `export`. Data goes to `./data` (or `--data` / `ARGUS_DATA`). Schedule `run-once` at least weekly; a week nobody ran is reported as never registered.
 
 Designed by Donovan van Vuuren.
