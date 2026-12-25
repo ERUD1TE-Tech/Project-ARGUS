@@ -10,6 +10,7 @@ from pathlib import Path
 from .contracts import ContractError, parse_utc
 from .forecast import issue
 from .ledger import Ledger
+from .ops import backup, brief, daily, submit
 from .replay import replay
 from .resolve import resolve
 from .score import score
@@ -32,12 +33,18 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="argus")
     parser.add_argument("--data", default=os.environ.get("ARGUS_DATA", "data"))
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("init", "issue", "resolve", "run-once", "replay", "score", "health", "export"):
+    for name in ("init", "issue", "resolve", "run-once", "replay", "score", "health", "export", "brief"):
         sub.add_parser(name)
+    for name in ("backup", "daily"):
+        sub.add_parser(name).add_argument("to", help="backup directory")
+    ai = sub.add_parser("submit", help="record an AI forecast for next week")
+    ai.add_argument("probability", type=float)
+    ai.add_argument("--model", required=True)
+    ai.add_argument("--rationale", required=True)
     sub.add_parser("verify-ledger").add_argument("--expect", help="earlier head hash")
     args = parser.parse_args(argv)
 
-    if args.command not in ("init", "issue", "run-once", "replay") and not (
+    if args.command not in ("init", "issue", "run-once", "replay", "daily") and not (
             Path(args.data) / "ledger.db").is_file():
         print(f"error: no ledger in {args.data}", file=sys.stderr)
         return 2
@@ -63,6 +70,17 @@ def main(argv=None) -> int:
             with ledger.lock():
                 result = replay(ledger)
             code = 0 if result["status"] == "ok" else 1
+        elif args.command == "brief":
+            result = brief(ledger)
+        elif args.command == "submit":
+            with ledger.lock():
+                result = submit(ledger, args.probability, args.model, args.rationale)
+        elif args.command == "backup":
+            with ledger.lock():
+                result = backup(ledger, args.to)
+        elif args.command == "daily":
+            result = daily(ledger, args.to)
+            code = 0 if result["ok"] else 1
         elif args.command == "score":
             result = score(ledger)
         elif args.command == "health":

@@ -11,7 +11,7 @@ from unittest import mock
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
-from argus import forecast, metrics, replay, resolve, score, usgs
+from argus import forecast, metrics, ops, replay, resolve, score, usgs
 from argus.contracts import ContractError, Forecast, iso, parse_utc, validate_probabilities
 from argus.ledger import Ledger
 
@@ -332,6 +332,51 @@ class Metrics(unittest.TestCase):
         for c in cases[:104]:
             table["good"][c] = 0.5
         self.assertFalse(self.may(table, outcomes)[0])
+
+
+class Operations(Base):
+    def test_ai_forecast_is_recorded_and_scored_like_any_method(self):
+        with self.assertRaisesRegex(ContractError, "run `issue` first"):
+            ops.submit(self.ledger, 0.5, "m", "r")
+        forecast.issue(self.ledger, catalogue)
+        self.assertEqual(len(ops.brief(self.ledger)["last_26_weekly_counts"]), 26)
+        self.assertFalse(ops.submit(self.ledger, 0.6, "claude-x", "because")["revision"])
+        self.assertTrue(ops.submit(self.ledger, 0.7, "claude-x", "revised")["revision"])
+        with self.assertRaises(ContractError):
+            ops.submit(self.ledger, 1.5, "claude-x", "bad")
+        with self.assertRaises(ContractError):
+            ops.submit(self.ledger, 0.5, "claude-x", "  ")
+        report = score.score(self.ledger)
+        self.assertEqual(report["questions_not_forecast"]["claude-judgment"], 0)
+
+    def test_ai_cannot_forecast_a_window_that_has_opened(self):
+        forecast.issue(self.ledger, catalogue)
+        self.now = TARGET + timedelta(hours=1)  # next week is now a different question
+        with self.assertRaises(ContractError):
+            ops.submit(self.ledger, 0.5, "claude-x", "late")
+
+    def test_backup_restores_and_refuses_a_shortened_ledger(self):
+        forecast.issue(self.ledger, catalogue)
+        with tempfile.TemporaryDirectory() as to:
+            first = ops.backup(self.ledger, to)
+            restored = Ledger(to, clock=lambda: self.now)
+            self.assertEqual(restored.verify(first["head"])[0], first["records"])
+            restored.close()
+            db = self.ledger.db
+            db.executescript("DROP TRIGGER no_delete;")
+            db.execute("DELETE FROM records WHERE seq=(SELECT max(seq) FROM records)")
+            with self.assertRaisesRegex(ContractError, "checkpoint"):
+                ops.backup(self.ledger, to)
+
+    def test_daily_leaves_a_log_line_even_on_failure(self):
+        with tempfile.TemporaryDirectory() as to:
+            self.assertTrue(ops.daily(self.ledger, to, catalogue)["ok"])
+            self.now = NOW + timedelta(days=1)
+            (self.ledger.dir / "snapshots").joinpath(
+                next(self.ledger.snapshots.glob("*.gz")).name).write_bytes(b"junk")
+            self.assertFalse(ops.daily(self.ledger, to, down)["ok"])
+        lines = (self.ledger.dir / "daily.log").read_text().splitlines()
+        self.assertEqual(len(lines), 2)
 
 
 class Versions(Base):
