@@ -11,7 +11,7 @@ from unittest import mock
 from dataclasses import replace
 from datetime import date, UTC, datetime, timedelta
 
-from argus import collect, forecast, metrics, ops, replay, resolve, score, usgs, flu, watch
+from argus import collect, forecast, metrics, ml, ops, replay, resolve, score, usgs, flu, watch
 from argus.contracts import ContractError, Forecast, iso, parse_utc, validate_probabilities
 from argus.ledger import Ledger
 
@@ -493,6 +493,35 @@ class Flu(Base):
     def test_watch_never_calls_missing_data_quiet(self):
         report = watch.watch(self.ledger)
         self.assertEqual((report["status"], len(report["not_checked"])), ("incomplete", 3))
+
+
+class Challenger(Base):
+    def test_probability_above_is_interpolated_and_bounded(self):
+        values = [float(i) for i in range(len(ml.LEVELS))]  # quantile i sits at value i
+        self.assertAlmostEqual(ml.above(values, 6.0), 0.5)
+        self.assertAlmostEqual(ml.above(values, 6.5), 0.45)
+        self.assertEqual(ml.above(values, -1), ml.LIMITS[1])
+        self.assertEqual(ml.above(values, 99), ml.LIMITS[0])
+
+    def test_recorded_once_on_baseline_evidence_and_hidden_from_the_judge(self):
+        question_id = forecast.issue(self.ledger, catalogue)["question_id"]
+        predict = lambda series, horizon: [30.0 + i for i in range(len(ml.LEVELS))]
+        for _ in range(2):
+            self.assertEqual(ml.issue(self.ledger, question_id, predict)["status"], "ok")
+        mine = [f for f in self.ledger.all("forecast") if f["method_id"] == ml.METHOD]
+        self.assertEqual(len(mine), 1)
+        base = next(f for f in self.ledger.all("forecast") if f["method_id"] == "base-rate")
+        self.assertEqual(mine[0]["evidence_ids"], base["evidence_ids"])
+        self.assertNotIn(ml.METHOD, ops.brief(self.ledger)["forecasts"])
+
+    def test_a_broken_model_is_recorded_not_raised(self):
+        question_id = forecast.issue(self.ledger, catalogue)["question_id"]
+
+        def broken(series, horizon):
+            raise RuntimeError("no weights")
+
+        self.assertEqual(ml.issue(self.ledger, question_id, broken)["status"], "failed")
+        self.assertFalse([f for f in self.ledger.all("forecast") if f["method_id"] == ml.METHOD])
 
 
 class Versions(Base):
