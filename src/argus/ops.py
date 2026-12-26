@@ -7,7 +7,7 @@ import sqlite3
 import uuid
 from pathlib import Path
 
-from . import flu, forecast
+from . import flu, forecast, ml
 from .contracts import ContractError, Forecast, iso, require
 from .ledger import Ledger, sha256
 from .resolve import resolve
@@ -21,6 +21,12 @@ FAMILIES = {"quake": forecast.FAMILY, "flu": flu.FAMILY}
 
 def brief(ledger, about: str = "quake") -> dict:
     """What a judgmental forecaster is shown: ledger evidence only, the same the baselines used."""
+    shown = _brief(ledger, about)
+    shown["forecasts"].pop(ml.METHOD, None)  # protocol-1 shows the baselines only
+    return shown
+
+
+def _brief(ledger, about: str) -> dict:
     if about == "flu":
         try:
             return flu.brief(ledger)
@@ -126,9 +132,12 @@ def daily(ledger, destination, fetcher=forecast.usgs.fetch, flu_fetcher=None) ->
             flu_fetcher = flu_fetcher or fetcher
             result["flu_resolved"] = flu.resolve(ledger, flu_fetcher)
             result["flu_issued"] = flu.issue(ledger, flu_fetcher)
+            result["ml"] = [ml.issue(ledger, result[k]["question_id"])
+                            for k in ("issued", "flu_issued")]
             result["backup"] = backup(ledger, destination)
         result["ok"] = (result["issued"]["status"] == result["flu_issued"]["status"] == "ok"
-                        and not any(r["outcome"] == "pending" for r in result["resolved"]))
+                        and not any(r["outcome"] == "pending" for r in result["resolved"])
+                        and not any(r["status"] == "failed" for r in result["ml"]))
     except (ContractError, OSError, sqlite3.Error) as exc:
         result["error"] = f"{type(exc).__name__}: {exc}"
     with open(ledger.dir / "daily.log", "a", encoding="utf-8") as log:
